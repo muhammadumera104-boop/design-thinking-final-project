@@ -3,7 +3,7 @@
 Results are recorded in `BUTTON_TEST_REPORT.md` (what was actually exercised) and `BROWSER_COMPATIBILITY.md`.
 
 ## Environments
-- Desktop Chromium (Claude desktop built-in browser) at 360×780 (small Android) and 412×915 viewports.
+- Microsoft Edge, automated, at phone sizes from 320×640 to 390×844, tablet and computer; Chromium by hand at 360×740.
 - Production deployment over HTTPS (Vercel).
 - Real Android devices: **pending — to be done by the team** (rendering of Nastaliq, camera, microphone, Urdu voice, install).
 

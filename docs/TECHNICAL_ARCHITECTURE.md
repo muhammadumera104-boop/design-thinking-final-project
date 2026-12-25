@@ -15,7 +15,7 @@ assets/fonts/     Noto Nastaliq Urdu (OFL) woff2, Arabic subset 400/700
 assets/img/       demo packet illustrations (SVG)
 audio/            manifest.json + team clips (see AUDIO_RECORDING_LIST.md)
 icons/            PNG + SVG icons
-tools/            dev server and icon generator (not shipped logic)
+tools/            dev server, icon generator, service worker stamp (not deployed)
 docs/             product and test documents
 ```
 
@@ -24,18 +24,15 @@ docs/             product and test documents
 ### Modules (`js/`)
 | Module | Responsibility |
 |---|---|
-| `util.js` | safe HTML templating (auto-escaping), ids, amount parsing/formatting (fractions, Urdu digits) |
-| `time.js` | local dates (never `toISOString` for dates), care-day boundary (03:00), bands, Urdu date/time text |
-| `db.js` | IndexedDB open + versioned migrations, transactions, quota errors, blocked/version-change handling |
-| `state.js` | session (localStorage), settings cache, current patient |
-| `accounts.js` | demo accounts with salted SHA-256 hashes; client-side check (with a JS SHA-256 fallback for non-secure origins) |
-| `model.js` | patients, medicines (versions, pending edits), schedule, day plan, dose records, stock ledger, prescriptions, readings, symptoms, history |
-| `audio.js` | playback chain, Urdu voice detection, MediaRecorder recorder |
-| `icons.js` / `strings.js` | SVG icons; screen explanations and spoken phrases |
-| `ui.js` | chrome (top/bottom bars), toast, sheets/dialogs, confirm, image compression, photo inputs, project-mode badges |
-| `canvas.js` | card, stickers, weekly chart, wallpaper, emergency card, QR card drawings |
-| `features.js` | print, share/download, backup crypto, barcode/GS1, calendar (.ics), reminders, QR wrapper |
-| `views/*.js` | screens grouped by area |
+| `util.js`, `time.js` | safe HTML templating (auto-escaping), ids, amounts and fractions; local dates (never `toISOString`), care-day boundary (03:00), Urdu date and time text |
+| `db.js`, `maintenance.js` | IndexedDB open + versioned migrations, transactions, quota errors; removal of photos and recordings nothing points to |
+| `state.js`, `accounts.js` | session, settings, current patient; demo accounts with salted hashes, checked on the phone |
+| `model.js`, `medcheck.js`, `carddata.js`, `demo.js` | patients, medicines (versions, pending edits), day plan, dose records, stock ledger, prescriptions; what is still missing in a medicine; the data of the drawn card; DEMO patient |
+| `audio.js`, `media.js` | playback chain, Urdu voice check, recorder, list of team clips; photos and compression |
+| `ui.js`, `icons.js`, `strings.js`, `keepform.js` | bars, messages, sheets, Project Mode badges; SVG icons; screen explanations; forms that survive an interruption |
+| `canvas.js` | drawings: card, stickers, weekly chart, wallpaper, emergency card, QR card |
+| `reminders.js`, `backup.js`, `zip.js` | reminders while open and `.ics` export; encrypted backup; ZIP of team recordings |
+| `views/*.js` | screens grouped by area; barcode/GS1 reading is in `views/safety.js`, print and share rules in `views/actions.js` |
 
 ### Routing
 Hash routes (`#/card/abc`). Each step of the wizard and each sheet pushes a history entry, so the Android Back button behaves as expected. Guards: no session → login; patient-mode lock → `#/patient`; doctor/pharmacist → their read-only routes.
@@ -47,14 +44,14 @@ IndexedDB `dawai-card`, version 1 (see `DATA_MODEL.md`). Migrations run in `onup
 All calendar dates are built from local `Date` getters (`YYYY-MM-DD`). A dose belongs to a **care day**; doses recorded between 00:00 and 02:59 count for the previous day's night. Records store the actual timestamp, local date/time and time-zone name. The app re-renders at the next local midnight and when it becomes visible again; a changed time zone is shown in Settings.
 
 ### Offline
-`sw.js` precaches the shell, modules, fonts, icons, library, audio manifest and listed clips (cache name `dawai-card-v<N>`). Navigations fall back to cached `index.html`. Updates install in the background; the app offers "نیا ورژن — تازہ کریں". User data never touches the network.
+`sw.js` precaches the shell, modules, fonts, icons, library, audio manifest and listed clips (cache name `dawai-card-<hash of the files>`, written by `tools/stamp-sw.mjs`). The app's own address always gets the stored `index.html`; other files, such as licence texts, open as themselves. On a published site files come from the cache first; on localhost from the network first. Updates install in the background; the app offers "نیا ورژن — تازہ کریں". User data never touches the network.
 
 ### Media
 - Photos: `createImageBitmap` (EXIF-aware) → canvas ≤800 px → JPEG 0.82 → Blob in IndexedDB.
 - Audio: MediaRecorder; `audio/mp4` if supported, else `audio/webm;codecs=opus`, else browser default; 90-second limit.
 
 ### Speech chain
-helper recording → verified team clips (bundled files listed in `audio/manifest.json`, or admin-recorded clips marked verified) assembled only if **every** clip of the sentence exists → device voice whose `lang` starts with `ur` → request to record. Hindi/English voices are never used.
+helper recording → verified team clips (bundled files listed in `audio/manifest.json`, or admin-recorded clips marked verified) assembled only if **every** clip of the sentence exists → device voice whose `lang` starts with `ur` and that is stored on the phone → request to record. Hindi/English voices are never used.
 
 ### Canvas
 Waits for `document.fonts.load` of Noto Nastaliq Urdu, sets `ctx.direction = 'rtl'`, draws text in separate runs for Urdu and Latin, never uses html2canvas. The same canvas → Blob is used for print and share.
@@ -66,4 +63,4 @@ Waits for `document.fonts.load` of Noto Nastaliq Urdu, sets `ctx.direction = 'rt
 CSP (`default-src 'self'`), no inline scripts, auto-escaped templates, backup import validation, AES-GCM-256 with PBKDF2-SHA-256 (310 000 iterations) for backups. See `SAFETY_AND_PRIVACY.md`.
 
 ### Deployment
-Static files on Vercel. `vercel.json` sets security headers and `Cache-Control: no-cache` for `sw.js`. `.vercelignore` keeps `.env`, `tools/` and docs sources out of the deployment where not needed.
+Static files on Vercel. `vercel.json` sets security headers and `Cache-Control: no-cache` for `sw.js`. `.vercelignore` keeps `.env`, `tools/` and the documents out of the deployment.

@@ -7,7 +7,7 @@ Login (#/login)
 │
 ├── Helper / Admin
 │   ├── گھر — Home (#/home)
-│   │     purpose · 3 steps · DEMO card · today's status per patient · unfinished card
+│   │     purpose · 3 steps · DEMO card · today's status per patient · medicines waiting for confirmation
 │   ├── کارڈ بنائیں — Create (#/create/1..6 → #/confirm/:pid → done)
 │   ├── میرے کارڈ — My Cards (#/cards)
 │   │     └── Patient card (#/card/:pid)
@@ -20,7 +20,7 @@ Login (#/login)
 │   │     │              · Learning exercise (#/learn/:pid) · Ramadan labels (#/ramadan/:pid)
 │   │     ├── حفاظت     Expiry (#/expiry) · Stock & batches (#/stock/:pid) · Barcode (#/scan)
 │   │     │              · Official resources (#/verify)
-│   │     ├── ڈاکٹر     Prescriptions (#/rx/:pid) · New prescription (#/rx/:pid/new)
+│   │     ├── ڈاکٹر     Prescriptions (#/rx/:pid) · New prescription (#/rx-new/:pid)
 │   │     │              · Doctor report (#/report/:pid) · BP & sugar (#/readings/:pid) · Symptoms (#/symptoms/:pid)
 │   │     └── پرنٹ اور گھر والے  Weekly chart (#/weekly/:pid) · Handover · WhatsApp summary (#/summary/:pid)
 │   │                    · Stickers (#/stickers/:pid) · Wallpaper (#/wallpaper/:pid) · Emergency (#/emergency/:pid)

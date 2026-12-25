@@ -10,7 +10,7 @@ Ordering medicine, telemedicine, cloud accounts or sync, AI advice, interaction 
 - **Helper mode** (roles *helper* and *admin*): everything below.
 - **Patient mode**: one medicine at a time, four actions — لے لی، ابھی نہیں، سنیں، مدد. Survives reopening. Leaving needs a 3-second hold, or a typed 3-digit code for people who cannot long-press.
 - **Doctor view** (read-only) and **Pharmacist view** (read-only stock/expiry) for when the phone is shown to them.
-- Login (client-side only): admin `muhammadumera104@gmail.com`; `helper1–5`, `patient1–5`, `doctor1–5`, `pharmacist1–5` `@gmail.com`; password `12345678`. It chooses the mode on this phone; it is not security.
+- Login (client-side only): admin (the project owner's account); `helper1–5`, `patient1–5`, `doctor1–5`, `pharmacist1–5` `@gmail.com`; password `12345678`. It chooses the mode on this phone; it is not security.
 
 ## Functional requirements
 
@@ -23,12 +23,12 @@ Ordering medicine, telemedicine, cloud accounts or sync, AI advice, interaction 
 6. Voice: optional MediaRecorder recording (audio/mp4 preferred, else webm) tagged with its language.
 7. اور تفصیل (optional): prescription photo, doctor, prescription date, purpose (picked from a list), package quantity, expiry, batch, instructions, storage, warnings.
 8. Photos compressed to ≤800 px. The form autosaves; reopening offers to continue.
-9. Duplicate warning by name or barcode; never merges automatically.
+9. Duplicate warning by same or similar name and by another strength; the barcode page warns when a code belongs to another medicine. Never merges automatically.
 10. Ends with ایک اور دوا or چیک کریں.
 
 ### Confirmation and card
 11. Each medicine is reviewed alone (ٹھیک ہے / بدلیں). Unconfirmed medicines never appear on the card or in patient mode. Edits to a confirmed medicine wait for confirmation; the old version stays active until then.
-12. Card: sections صبح → دوپہر → شام → رات, then "ضرورت کے وقت" with last use. Each medicine shows photo, name, large dose, food icon + text, time, today's status, and a 7-day نئی/بدلی label. Actions: سنیں، پرنٹ، واٹس ایپ، مریض کو دیں.
+12. Card: sections صبح → دوپہر → شام → رات, then "ضرورت کے وقت" with last use. Each medicine shows photo, name, large dose, food icon + text, time, today's status, and a 7-day نئی/بدلی label. Actions: سنیں، پرنٹ، واٹس ایپ، مریض کو دیں. Print and WhatsApp wait until every medicine is confirmed.
 
 ### Daily use
 13. لے لی records local date and actual time, shows a green tick, disables repeat, offers undo, reduces stock, moves to the next pending medicine.

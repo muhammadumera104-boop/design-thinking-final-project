@@ -28,6 +28,6 @@ Recordings made on an Android phone as webm may not play after a restore on an o
 
 ## Minimum versions
 
-Chrome, Edge and Samsung Internet based on Chromium 111 or newer, Safari 16.4 or newer, Firefox 113 or newer. The design uses container queries, `dvh` units and JavaScript modules. In older browsers the layout can be wrong.
+Chrome, Edge and Samsung Internet based on Chromium 111 or newer, Safari 16.4 or newer, Firefox 121 or newer. The design uses container queries, `dvh` units, `:has()` and JavaScript modules. In older browsers the layout can be wrong.
 
 HTTPS or `localhost` is required for offline mode, installation, microphone and camera. Private windows delete everything when closed.

@@ -24,7 +24,7 @@ The four time colours are used only for time. Status never relies on colour alon
 ## Typography
 - Urdu: **Noto Nastaliq Urdu** (bundled woff2, Arabic subset, 400/700), `line-height` ≥ 2.0; no fixed heights on text boxes; inputs use padding, not height.
 - Latin and digits fall back to the system sans (Roboto on Android) via `unicode-range`, so English medicine names and numbers stay crisp.
-- Sizes (normal / large): body 21/25 px, small 19/22, h1 28/33, dose number 40/48 (patient mode 64/76).
+- Base size 20 px, or 24 px in the large setting. Every other size is relative to it, so the whole app grows together.
 - English names inside Urdu are wrapped in `<bdi>`/`dir="auto"` to keep bidi order correct.
 
 ## Spacing and shape
@@ -41,8 +41,8 @@ The four time colours are used only for time. Status never relies on colour alon
 - **Empty state**: illustration + one sentence + one action.
 - **Error state**: red border + icon + message tied with `aria-describedby`.
 - **Loading**: skeleton text "ایک لمحہ…" with spinner that respects reduced motion.
-- **Speaker button**: round, 48 px, same top-left position on every screen.
-- **Project Mode badge**: small dark tag "① Visibility" on major components when enabled.
+- **Speaker button**: 48 px high, same top-left position on every screen.
+- **Project Mode badge**: small purple label with the principle's number and name on major components when enabled.
 
 ## Icons (original SVG, `js/icons.js`)
 Sun-rise, sun, sunset, moon; plate (before/after/neutral sequences read right-to-left); glass of water; tablet, capsule, syrup bottle, dropper, inhaler, tube, syringe; speaker, mic, camera, tick, clock, pause, help, phone, print, share, QR, calendar, shield, stethoscope, family, box, gear, back, close, plus, edit, trash, warning.

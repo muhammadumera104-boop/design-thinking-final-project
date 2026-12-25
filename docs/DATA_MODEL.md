@@ -43,11 +43,12 @@ All ids are random UUIDs. Dates are local `YYYY-MM-DD`; times `HH:MM`; timestamp
              instructions, storage, storageOther, warnings },
   packages: [{ id, qty, unit, batch, expiry, gtin, addedAt }],
   validFrom,                                // current version effective date
-  history: [{ validFrom, validTo, snapshot: { name, type, schedule, food } }],
+  history: [{ validFrom, validTo, snapshot: { name, type, schedule, food, instructions } }],
+                                            // only when the instruction itself changed, not for a new photo or voice
   label: { kind: 'new'|'changed', at },      // shown 7 days
   pending: null | { …edited fields },       // edit waiting for confirmation
   confirmedAt, stoppedAt, stopNote, createdAt, updatedAt,
-  share: { wallpaper: { on, photo, name }, qr: { on } },
+  share: { wallpaper: { on, photo, name }, qr: { on } }, // all off until the helper ticks them
   ramadanMeal: { morning|noon|evening|night: ''|'sehri'|'iftar' } }
 ```
 `amount` is a number (0.5, 1.5, 5) or `null` when `unit === 'manual'` and `text` carries the instruction.
@@ -57,7 +58,7 @@ All ids are random UUIDs. Dates are local `YYYY-MM-DD`; times `HH:MM`; timestamp
 { id, patientId, medicineId, date /* care day */, slot: 'morning'|'noon'|'evening'|'night'|'asneeded',
   status: 'taken'|'notnow'|'missed', reason: ''|'forgot'|'refused'|'unwell'|'out'|'other', reasonText,
   amount, unit, at, atDate, atTime, tz, by,
-  undone: false, undoneAt, undoneBy }
+  undone: false, undoneAt, undoneBy, replacedBy /* the record that corrected this one */ }
 ```
 Slot status = any non-undone `taken` → taken; else latest non-undone `notnow`/`missed`; else pending (today) / unrecorded (past).
 
