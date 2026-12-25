@@ -1,6 +1,6 @@
 // Encrypted backup: PBKDF2-SHA-256 → AES-GCM-256, optional gzip, versioned JSON envelope.
 // Export is verified by decrypting the result again; restore runs in one transaction and is counted afterwards.
-import { tr } from './i18n.js';
+import { t } from './i18n.js';
 import * as db from './db.js';
 import { AppError, bytesToB64, b64ToBytes } from './util.js';
 import { forgetBlobUrls } from './model.js';
@@ -121,6 +121,6 @@ export async function restoreBackup(data) {
 }
 
 export const STORE_LABELS = {
-  get settings() { return tr('سیٹنگ'); }, get patients() { return tr('مریض', 'count'); }, get medicines() { return tr('دوائیں'); }, get doses() { return tr('خوراک کے اندراج'); }, get stock() { return tr('اسٹاک کے اندراج'); },
-  get prescriptions() { return tr('پرچیاں'); }, get readings() { return tr('نمبر', 'count'); }, get symptoms() { return tr('نوٹ', 'count'); }, get blobs() { return tr('تصویریں اور آوازیں'); }, get drafts() { return tr('ادھورے کام'); }, get teamAudio() { return tr('ٹیم کی آوازیں'); },
+  get settings() { return t('common.settings'); }, get patients() { return t('backup.patients'); }, get medicines() { return t('backup.medicines'); }, get doses() { return t('backup.doseRecords'); }, get stock() { return t('backup.stockRecords'); },
+  get prescriptions() { return t('common.prescriptions'); }, get readings() { return t('backup.bloodPressureSugar'); }, get symptoms() { return t('backup.healthNotes'); }, get blobs() { return t('backup.photosVoices'); }, get drafts() { return t('backup.unfinishedWork'); }, get teamAudio() { return t('common.teamVoices'); },
 };

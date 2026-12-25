@@ -1,5 +1,5 @@
 // Print and family tools: stickers, lock-screen wallpaper, emergency screen/card and the versioned QR list.
-import { tr } from '../i18n.js';
+import { t } from '../i18n.js';
 import { html, raw, TYPE, FOOD, AppError, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { careDay, fmtDate } from '../time.js';
@@ -20,34 +20,34 @@ export async function stickers({ params }) {
   const meds = await model.currentMeds(patient.id);
   const photos = await photoMap(meds);
   return {
-    title: tr('اسٹیکر'),
+    title: t('family.stickers'),
     help: 'stickers',
     nav: 'more',
     back: '#/more',
     html: html`<section class="page">
-      <h1>ڈبیوں کے اسٹیکر</h1>
-      <p class="lead">ہر دوا کا رنگین اسٹیکر: کون سا وقت، کتنی، اور کھانے سے پہلے یا بعد۔ کاٹ کر ڈبی پر لگائیں۔</p>
+      <h1>${t('common.stickersBoxes')}</h1>
+      <p class="lead">${t('family.colouredStickerEachMedicineWhich')}</p>
       ${changeNote(meds, { links: true })}
       ${meds.length ? html`<form id="st" class="card stack">
-        <fieldset class="stack"><legend class="field-label">کن دواؤں کے؟</legend>
+        <fieldset class="stack"><legend class="field-label">${t('family.whichMedicines')}</legend>
           ${meds.map((m) => html`<label class="check med-check"><input type="checkbox" name="m" value="${m.id}" checked>${medPhoto(m, photos[m.id], 'lc-photo')}<span>${bdi(model.medName(m))}</span></label>`)}</fieldset>
-        <label class="field narrow"><span class="field-label">ہر دوا کے کتنے؟</span><select name="copies"><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="field narrow"><span class="field-label">${t('family.howManyEachMedicine')}</span><select name="copies"><option>1</option><option>2</option><option>3</option></select></label>
       </form>
       <div class="img-box stack" data-pm="4"></div>
       ${imgButtons()}
-      ${note(tr('پرنٹ کرتے وقت "اصل سائز" (100%) چنیں۔ A4 کاغذ پر 10 اسٹیکر آتے ہیں۔'))}` : noMeds(patient)}
+      ${note(t('family.whenPrintingChooseActualSize'))}` : noMeds(patient)}
     </section>`,
     mount(root) {
       const form = root.querySelector('#st');
       if (!form) return null;
       const chosen = () => meds.filter((m) => form.querySelector(`input[name="m"][value="${m.id}"]`).checked);
-      const t = imageTools(root, async () => {
+      const tools = imageTools(root, async () => {
         const list = chosen();
         if (!list.length) return [];
         return Promise.all((await drawStickers(list, +form.elements.namedItem('copies').value)).map(toBlob));
-      }, { title: tr`اسٹیکر — ${patient.name}`, file: `stickers-${careDay()}.png`, shareText: tr('اسٹیکر کی تصویر میں دواؤں کے نام ہیں۔'), alt: tr('دواؤں کے اسٹیکر'), guard: () => cardReady(patient), zoom: true });
-      form.addEventListener('change', () => t.redraw());
-      return t.cleanup;
+      }, { title: t('family.stickers2', { name: patient.name }), file: `stickers-${careDay()}.png`, shareText: t('family.pictureStickersMedicineNames'), alt: t('family.medicineStickers'), guard: () => cardReady(patient), zoom: true });
+      form.addEventListener('change', () => tools.redraw());
+      return tools.cleanup;
     },
   };
 }
@@ -60,35 +60,35 @@ export async function wallpaper({ params }) {
   const photos = await photoMap(meds);
   const sw = (m, k) => m.share?.wallpaper?.[k] === true;
   return {
-    title: tr('لاک سکرین'),
+    title: t('family.lockScreen'),
     help: 'wallpaper',
     nav: 'more',
     back: '#/more',
     html: html`<section class="page">
-      <h1>لاک سکرین کی تصویر</h1>
-      <p class="note info" data-pm="6">${icon('lock')}<span>اس تصویر میں مریض کا نام نہیں ہوتا۔ فون کی لاک سکرین کوئی بھی دیکھ سکتا ہے، اس لیے صرف وہی چنیں جو دکھانا ٹھیک ہو۔</span></p>
+      <h1>${t('common.pictureLockScreen')}</h1>
+      <p class="note info" data-pm="6">${icon('lock')}<span>${t('family.patientsNameNotPictureAnyone')}</span></p>
       ${changeNote(meds, { links: true })}
       ${meds.length ? html`<form id="wp" class="stack">
-        <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>سب دوائیں نام کے ساتھ شامل کریں</span></button>
+        <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>${t('family.includeAllMedicinesTheirNames')}</span></button>
         ${meds.map((m) => html`<div class="card wp-med" data-med="${m.id}">
           <div class="med-row flat">${medPhoto(m, photos[m.id])}<div class="med-text"><div class="med-name">${bdi(model.medName(m))}</div></div></div>
-          <label class="switch"><input type="checkbox" data-k="on" ${sw(m, 'on') ? raw('checked') : ''}><span>تصویر میں شامل کریں</span></label>
+          <label class="switch"><input type="checkbox" data-k="on" ${sw(m, 'on') ? raw('checked') : ''}><span>${t('family.includePicture')}</span></label>
           <div class="stack wp-more" ${sw(m, 'on') ? '' : raw('hidden')}>
-            <label class="switch"><input type="checkbox" data-k="name" ${sw(m, 'name') ? raw('checked') : ''}><span>دوا کا نام دکھائیں (ورنہ صرف "${TYPE[m.type]?.label || tr('دوا')}")</span></label>
-            <label class="switch"><input type="checkbox" data-k="photo" ${sw(m, 'photo') ? raw('checked') : ''}><span>دوا کی تصویر دکھائیں</span></label>
+            <label class="switch"><input type="checkbox" data-k="name" ${sw(m, 'name') ? raw('checked') : ''}><span>${t('family.showMedicineNameOtherwiseOnly', { x: TYPE[m.type]?.label || t('common.medicine') })}</span></label>
+            <label class="switch"><input type="checkbox" data-k="photo" ${sw(m, 'photo') ? raw('checked') : ''}><span>${t('family.showPhotoMedicine')}</span></label>
           </div>
         </div>`)}
       </form>
       <div class="img-box wallpaper-box"></div>
-      ${imgButtons(tr('پرنٹ'))}
-      <details class="card"><summary>${icon('help')}<span>لاک سکرین پر کیسے لگائیں؟</span></summary>
-        <ol><li>"بھیجیں یا محفوظ کریں" دبا کر تصویر فون میں محفوظ کریں۔</li><li>فون کی گیلری میں تصویر کھولیں۔</li><li>"وال پیپر کے طور پر لگائیں" اور پھر "لاک سکرین" چنیں۔</li></ol>
-        <p class="hint">اوپر کا حصہ خالی رکھا گیا ہے تاکہ گھڑی کے نیچے دوائیں نظر آئیں۔</p></details>` : noMeds(patient)}
+      ${imgButtons(t('common.print'))}
+      <details class="card"><summary>${icon('help')}<span>${t('family.howPutLockScreen')}</span></summary>
+        <ol><li>${t('family.pressSendSaveSavePicture')}</li><li>${t('family.openPicturePhonesGallery')}</li><li>${t('family.chooseSetWallpaperLockScreen')}</li></ol>
+        <p class="hint">${t('family.topPartLeftEmptyMedicines')}</p></details>` : noMeds(patient)}
     </section>`,
     mount(root) {
       const form = root.querySelector('#wp');
       if (!form) return null;
-      const t = imageTools(root, async () => (meds.some((m) => sw(m, 'on')) ? [await toBlob(await drawWallpaper(meds))] : []), { none: tr('ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کیا دکھانا ہے۔'), title: tr('لاک سکرین'), file: `lockscreen-${careDay()}.png`, shareText: tr('اس تصویر میں مریض کا نام نہیں، مگر دواؤں کے نام ہو سکتے ہیں۔'), alt: tr('لاک سکرین کے لیے دواؤں کی تصویر'), guard: () => cardReady(patient) });
+      const tools = imageTools(root, async () => (meds.some((m) => sw(m, 'on')) ? [await toBlob(await drawWallpaper(meds))] : []), { none: t('family.noMedicineChosenYetChoose'), title: t('family.lockScreen'), file: `lockscreen-${careDay()}.png`, shareText: t('family.patientsNameNotPictureBut'), alt: t('family.pictureMedicinesLockScreen'), guard: () => cardReady(patient) });
       const save = async (m, change) => {
         m.share = { ...(m.share || {}), wallpaper: { ...(m.share?.wallpaper || {}), ...change } };
         await model.patchMed(m.id, (x) => { x.share = m.share; });
@@ -98,13 +98,13 @@ export async function wallpaper({ params }) {
       };
       form.addEventListener('change', async (e) => {
         await save(meds.find((x) => x.id === e.target.closest('[data-med]').dataset.med), { [e.target.dataset.k]: e.target.checked });
-        t.redraw();
+        tools.redraw();
       });
       form.querySelector('[data-all]').addEventListener('click', async () => {
         for (const m of meds) await save(m, { on: true, name: true });
-        t.redraw();
+        tools.redraw();
       });
-      return t.cleanup;
+      return tools.cleanup;
     },
   };
 }
@@ -118,42 +118,42 @@ export async function emergency({ params }) {
   const e = patient.emergency || {};
   const tel = (n) => String(n || '').replace(/[^\d+]/g, '');
   return {
-    title: tr('ایمرجنسی'),
+    title: t('sign.emergency'),
     help: 'emergency',
     nav: pm ? false : 'more',
     back: pm ? '#/patient' : canEdit() ? '#/more' : ({ doctor: '#/doctor', pharmacist: '#/pharmacist', patient: '#/patient' }[role()] || '#/more'),
     html: html`<section class="page emergency">
-      <h1>ایمرجنسی</h1>
-      <a class="btn btn-danger btn-xl btn-wide" href="tel:1122" data-pm="1,3">${icon('phone')}<span>ریسکیو 1122 پر فون کریں</span></a>
-      ${e.familyPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.familyPhone)}">${icon('phone')}<span>${e.familyName || tr('گھر والے')}: <bdi dir="ltr">${e.familyPhone}</bdi></span></a>` : ''}
-      ${e.contactPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.contactPhone)}">${icon('phone')}<span>${e.contactName || tr('دوسرا نمبر')}: <bdi dir="ltr">${e.contactPhone}</bdi></span></a>` : ''}
+      <h1>${t('sign.emergency')}</h1>
+      <a class="btn btn-danger btn-xl btn-wide" href="tel:1122" data-pm="1,3">${icon('phone')}<span>${t('family.callRescue1122')}</span></a>
+      ${e.familyPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.familyPhone)}">${icon('phone')}<span>${e.familyName || t('family.family')}: <bdi dir="ltr">${e.familyPhone}</bdi></span></a>` : ''}
+      ${e.contactPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.contactPhone)}">${icon('phone')}<span>${e.contactName || t('family.secondNumber')}: <bdi dir="ltr">${e.contactPhone}</bdi></span></a>` : ''}
       <p class="note danger">${icon('warning')}<span>${SAFETY.emergency}</span></p>
       <article class="card">
         <h2>${icon('user')}<span>${bdi(patient.name)}</span></h2>
         <dl class="kv">
-          ${e.bloodGroup ? html`<dt>خون کا گروپ</dt><dd><bdi dir="ltr">${e.bloodGroup}</bdi></dd>` : ''}
-          ${e.allergies ? html`<dt>الرجی</dt><dd>${e.allergies}</dd>` : ''}
-          ${e.conditions ? html`<dt>بیماریاں (گھر والوں کے مطابق)</dt><dd>${e.conditions}</dd>` : ''}
-          ${e.notes ? html`<dt>نوٹ</dt><dd>${e.notes}</dd>` : ''}
+          ${e.bloodGroup ? html`<dt>${t('common.bloodGroup')}</dt><dd><bdi dir="ltr">${e.bloodGroup}</bdi></dd>` : ''}
+          ${e.allergies ? html`<dt>${t('common.allergies')}</dt><dd>${e.allergies}</dd>` : ''}
+          ${e.conditions ? html`<dt>${t('family.illnessesToldFamily')}</dt><dd>${e.conditions}</dd>` : ''}
+          ${e.notes ? html`<dt>${t('family.note')}</dt><dd>${e.notes}</dd>` : ''}
         </dl>
-        ${!e.bloodGroup && !e.allergies && !e.conditions && canEdit() && !pm ? html`<a class="btn btn-ghost" href="#/patient-info/${patient.id}">${icon('edit')}<span>ایمرجنسی معلومات لکھیں</span></a>` : ''}
+        ${!e.bloodGroup && !e.allergies && !e.conditions && canEdit() && !pm ? html`<a class="btn btn-ghost" href="#/patient-info/${patient.id}">${icon('edit')}<span>${t('family.writeEmergencyInformation')}</span></a>` : ''}
       </article>
       <article class="card">
-        <h2>${icon('list')}<span>دوائیں جو لے رہے ہیں</span></h2>
+        <h2>${icon('list')}<span>${t('family.medicinesBeingTaken')}</span></h2>
         ${changeNote(meds, { links: canEdit() && !pm })}
-        ${meds.length ? html`<ul class="plain">${meds.map((m) => html`<li>${bdi(model.medName(m))} — ${doseSummary(m)} · ${FOOD[m.food]?.label || ''}</li>`)}</ul>` : html`<p>کوئی تصدیق شدہ دوا نہیں۔</p>`}
-        <p class="hint">یہ فہرست ڈاکٹر یا ریسکیو والوں کو دکھائیں۔</p>
+        ${meds.length ? html`<ul class="plain">${meds.map((m) => html`<li>${bdi(model.medName(m))} — ${doseSummary(m)} · ${FOOD[m.food]?.label || ''}</li>`)}</ul>` : html`<p>${t('common.noConfirmedMedicine')}</p>`}
+        <p class="hint">${t('family.showListDoctorRescueTeam')}</p>
       </article>
       ${pm ? '' : html`<article class="card">
-        <h2>${icon('emergency')}<span>جیب کے لیے ایمرجنسی کارڈ</span></h2>
+        <h2>${icon('emergency')}<span>${t('family.emergencyCardPocket')}</span></h2>
         <div class="img-box"></div>
         ${imgButtons()}
       </article>`}
     </section>`,
     mount(root) {
       if (pm) return null;
-      const t = imageTools(root, async () => [await toBlob(await drawEmergency(patient, meds))], { title: tr`ایمرجنسی کارڈ — ${patient.name}`, file: `emergency-card.png`, shareText: tr('اس کارڈ میں مریض کا نام، فون نمبر اور دوائیں ہیں۔ صرف بھروسے والے شخص کو بھیجیں۔'), alt: tr('ایمرجنسی کارڈ'), guard: () => cardReady(patient), wallet: true });
-      return t.cleanup;
+      const tools = imageTools(root, async () => [await toBlob(await drawEmergency(patient, meds))], { title: t('family.emergencyCard', { name: patient.name }), file: `emergency-card.png`, shareText: t('family.cardPatientsNamePhoneNumbers'), alt: t('family.emergencyCard2'), guard: () => cardReady(patient), wallet: true });
+      return tools.cleanup;
     },
   };
 }
@@ -161,35 +161,35 @@ export async function emergency({ params }) {
 // ---------------- versioned QR (no name, photos or audio) ----------------
 export const QR_VERSION = 1;
 export function qrPayload(meds) {
-  return [`DAWAI-CARD v${QR_VERSION}`, tr`تاریخ: ${fmtDate(careDay())}`, medsText(meds, { withNames: true }), tr('یہ فہرست گھر والوں نے لکھی ہے۔ ') + tr('ڈاکٹر یا فارماسسٹ سے پوچھیں۔')].join('\n');
+  return [`DAWAI-CARD v${QR_VERSION}`, t('family.date', { date: fmtDate(careDay()) }), medsText(meds, { withNames: true }), t('family.listWrittenFamily') + ' ' + t('safety.askBoth')].join('\n');
 }
 export async function qr({ params }) {
   const patient = await model.getPatient(params.pid);
   if (!patient) return { redirect: '#/more' };
   const meds = await model.currentMeds(patient.id);
   return {
-    title: tr('کیو آر کوڈ'),
+    title: t('family.qrCode'),
     help: 'qr',
     nav: 'more',
     back: '#/more',
     html: html`<section class="page">
-      <h1>دواؤں کا کیو آر کوڈ</h1>
-      <p class="note info" data-pm="6">${icon('lock')}<span>کیو آر کوڈ میں مریض کا نام، تصویر یا آواز نہیں ہوتی۔ صرف دواؤں کے نام، مقدار اور اوقات۔</span></p>
+      <h1>${t('common.qrCodeMedicines')}</h1>
+      <p class="note info" data-pm="6">${icon('lock')}<span>${t('family.qrCodeHoldsNoPatient')}</span></p>
       ${changeNote(meds, { links: true })}
-      ${meds.length ? html`<form id="qrf" class="card stack"><fieldset class="stack"><legend class="field-label">کون سی دوائیں شامل ہوں؟</legend>
-          <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>سب شامل کریں</span></button>
+      ${meds.length ? html`<form id="qrf" class="card stack"><fieldset class="stack"><legend class="field-label">${t('family.whichMedicinesShouldIncluded')}</legend>
+          <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>${t('family.includeAll')}</span></button>
           ${meds.map((m) => html`<label class="check"><input type="checkbox" data-med="${m.id}" ${m.share?.qr?.on === true ? raw('checked') : ''}><span>${bdi(model.medName(m))}</span></label>`)}</fieldset></form>
         <div class="img-box qr-box"></div>
         ${imgButtons()}
-        <details class="card"><summary>${icon('eye')}<span>کوڈ میں کیا لکھا ہے؟</span></summary><pre class="summary-box" id="qr-text"></pre></details>
-        ${note(tr('کوئی بھی فون کیمرہ اس کوڈ کو پڑھ کر یہ فہرست دیکھ سکتا ہے۔ یہ کوڈ کسی کی شناخت یا دوا کے اصلی ہونے کا ثبوت نہیں۔'))}` : noMeds(patient)}
+        <details class="card"><summary>${icon('eye')}<span>${t('family.whatWrittenCode')}</span></summary><pre class="summary-box" id="qr-text"></pre></details>
+        ${note(t('family.anyPhoneCameraReadCode'))}` : noMeds(patient)}
     </section>`,
     mount(root) {
       const form = root.querySelector('#qrf');
       if (!form) return null;
       const chosen = () => meds.filter((m) => m.share?.qr?.on === true);
       const pre = root.querySelector('#qr-text');
-      const t = imageTools(root, async () => {
+      const tools = imageTools(root, async () => {
         const list = chosen();
         if (!list.length) { pre.textContent = ''; return []; }
         const text = qrPayload(list);
@@ -197,15 +197,15 @@ export async function qr({ params }) {
         const code = makeQR(text);
         if (!code) throw new AppError('qr-long');
         return [await toBlob(await drawQrCard(code, list.length))];
-      }, { none: tr('ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کوڈ میں کیا ہو۔'), title: tr('دواؤں کا کیو آر کوڈ'), file: `qr-${careDay()}.png`, shareText: tr('اس کوڈ میں دواؤں کے نام ہیں مگر مریض کا نام نہیں۔'), alt: tr('دواؤں کی فہرست کا کیو آر کوڈ'), guard: () => cardReady(patient) });
+      }, { none: t('family.noMedicineChosenYetChoose2'), title: t('common.qrCodeMedicines'), file: `qr-${careDay()}.png`, shareText: t('family.codeMedicineNamesButNot'), alt: t('family.qrCodeListMedicines'), guard: () => cardReady(patient) });
       const save = async (m, yes) => {
         m.share = { ...(m.share || {}), qr: { on: yes } };
         await model.patchMed(m.id, (x) => { x.share = m.share; });
         form.querySelector(`[data-med="${m.id}"]`).checked = yes;
       };
-      form.addEventListener('change', async (e) => { await save(meds.find((x) => x.id === e.target.dataset.med), e.target.checked); t.redraw(); });
-      form.querySelector('[data-all]').addEventListener('click', async () => { for (const m of meds) await save(m, true); t.redraw(); });
-      return t.cleanup;
+      form.addEventListener('change', async (e) => { await save(meds.find((x) => x.id === e.target.dataset.med), e.target.checked); tools.redraw(); });
+      form.querySelector('[data-all]').addEventListener('click', async () => { for (const m of meds) await save(m, true); tools.redraw(); });
+      return tools.cleanup;
     },
   };
 }

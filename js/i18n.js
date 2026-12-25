@@ -1,176 +1,155 @@
-// Language of the screens: Urdu (the original text in the code), English and Roman Urdu.
-// A translation is looked up by the Urdu text itself; anything without a translation stays in Urdu, so nothing is ever blank.
-// The voice stays Urdu in every language (see inUrdu): recordings and clips are Urdu, and no other voice stands in for it.
+// Languages of the app: English (default), Urdu and Roman Urdu.
+// Every word lives in js/lang/en.js, ur.js and ro.js under the same key. tools/check-lang.mjs compares them with the code.
+import { Raw, esc, hasRaw } from './raw.js';
 
 const KEY = 'dawai-lang';
 export const LANGUAGES = [
-  { key: 'ur', label: 'اردو', dir: 'rtl', tag: 'ur' },
   { key: 'en', label: 'English', dir: 'ltr', tag: 'en' },
+  { key: 'ur', label: 'اردو', dir: 'rtl', tag: 'ur' },
   { key: 'ro', label: 'Roman Urdu', dir: 'ltr', tag: 'ur-Latn' },
 ];
-
-let chosen = LANGUAGES[0];
-try { chosen = LANGUAGES.find((l) => l.key === localStorage.getItem(KEY)) || chosen; } catch { /* storage is blocked: Urdu */ }
-let dict = null;
-if (chosen.key !== 'ur') {
-  // Loaded before any screen text is read, because every module that shows text waits for this one.
-  try { dict = (await import(`./lang/${chosen.key}.js`)).default; } catch { chosen = LANGUAGES[0]; }
-}
+const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+export const languageChosen = () => LANGUAGES.some((l) => l.key === saved());
+const chosen = LANGUAGES.find((l) => l.key === saved()) || LANGUAGES[0];
 export const LANG = chosen.key;
 export const DIR = chosen.dir;
 export const LANG_TAG = chosen.tag;
+/** Roman Urdu is a way of writing Urdu, so it is spoken by an Urdu voice, never by an English one. */
+export const SPEECH = LANG === 'en' ? 'en' : 'ur';
+
+const flat = (o, p = '', out = {}) => { for (const [k, v] of Object.entries(o)) { if (typeof v === 'string') out[p + k] = v; else flat(v, `${p}${k}.`, out); } return out; };
+const dicts = {};
+await Promise.all([...new Set([LANG, SPEECH])].map(async (l) => { dicts[l] = flat((await import(`./lang/${l}.js`)).default); }));
+let now = LANG;
 
 /** The page starts again in the new language, on the same screen. What was typed in a form is kept by the form itself. */
 export function setLanguage(key) {
-  if (key === LANG) return;
+  if (key === LANG) { try { localStorage.setItem(KEY, key); } catch { /* storage is blocked */ } return; }
   try { localStorage.setItem(KEY, key); } catch { return; }
-  setTimeout(() => location.reload(), 500); // a form saves what was typed 0.4 seconds after the last key
+  document.documentElement.classList.add('is-leaving');
+  setTimeout(() => location.reload(), 480); // a form saves what was typed 0.4 seconds after the last key
 }
 
-/** True while English wording rules apply (plural "s", AM/PM). Never true for spoken text. */
-export const isEnglish = () => !!dict && LANG === 'en';
-
-/** Runs fn with the original Urdu wording: for everything that is spoken. */
-export function inUrdu(fn) {
-  const keep = dict;
-  dict = null;
-  try { return fn(); } finally { dict = keep; }
+/** True while English wording rules apply (plural "s", AM/PM). */
+export const isEnglish = () => now === 'en';
+/** Runs fn with the words of the spoken language: for everything that is read out. */
+export function spoken(fn) {
+  const keep = now;
+  now = SPEECH;
+  try { return fn(); } finally { now = keep; }
 }
 
-const TYPED_UR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const URDU = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 /**
  * Urdu that a person typed keeps its own right-to-left order inside an English or Roman Urdu sentence (invisible marks around it).
- * Without them "گولی 500mg" comes out as "500 گولی mg". An Urdu page reads that way already, so nothing is added there.
- * tr`` and html`` do this for every value by themselves; call it where a typed text is joined to other words with +.
+ * Without them "گولی 500mg" comes out as "500 گولی mg". t() and html`` do this for every value by themselves.
  */
-export const iso = (v) => (dict && typeof v === 'string' && TYPED_UR.test(v) && !v.includes('\u2067') ? `\u2067${v}\u2069` : v);
+export const iso = (v) => (now !== 'ur' && typeof v === 'string' && URDU.test(v) && !v.includes('\u2067') ? `\u2067${v}\u2069` : v);
 
-/** Urdu texts that were shown without a translation. Only read by the tests. */
-export const untranslated = new Set();
-
-const UR = /[\u0600-\u06FF]/;
-// ${value} number n of a template, while the template is being translated
-const mark = (n) => `\uE000${n}\uE001`;
-const MARK = /\uE000(\d+)(?:\|([^|\uE001]*)\|([^\uE001]*))?\uE001/;
-const TAG = /<\/?[a-zA-Z](?:"[^"]*"|'[^']*'|[^'">])*>/g;
-const INLINE = /^<\/?(?:bdi|strong|b|em|i|u|small|code)(?=[\s>/])/i;
-const INNER = /\uE000(\d+)\uE001|<(\/?)[a-zA-Z](?:"[^"]*"|'[^']*'|[^'">])*>/g;
-const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/** "${icon} دوا <b>${n}</b>" → key "{0} دوا <1>{1}</1>" with the numbers and tags behind it. */
-function keyOf(body) {
-  const ids = [], tags = [], open = [];
-  const key = body.replace(INNER, (m, id, slash) => {
-    if (id !== undefined) { ids.push(id); return `{${ids.length - 1}}`; }
-    if (slash) { const n = open.pop() ?? 0; tags[n] = { ...tags[n], close: m }; return `</${n}>`; }
-    tags[tags.length || 1] = { open: m };
-    open.push(tags.length - 1);
-    return `<${tags.length - 1}>`;
-  }).replace(/\s+/g, ' ');
-  return { key, ids, tags };
-}
-const wrapped = (body) => {
-  const m = body.match(/^(<([a-zA-Z]+)(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*)(<\/\2>)$/);
-  if (!m || !INLINE.test(m[1])) return null;
-  let depth = 0;
-  for (const t of m[3].match(TAG) || []) { depth += t.startsWith('</') ? -1 : 1; if (depth < 0) return null; }
-  return m;
-};
-function translate(raw, look, plain) {
-  const lead = raw.match(/^\s*/)[0];
-  if (lead.length === raw.length) return raw;
-  const tail = raw.match(/\s*$/)[0];
-  const body = raw.slice(lead.length, raw.length - tail.length);
-  if (!UR.test(body)) return raw;
-  const w = plain ? null : wrapped(body);
-  if (w) return lead + w[1] + translate(w[3], look, plain) + w[4] + tail;
-  const { key, ids, tags } = keyOf(body);
-  const v = look(key, ids);
-  if (v !== undefined) {
-    return lead + (plain ? v : escText(v))
-      .replace(/\{(\d+)\|([^|}]*)\|([^}]*)\}/g, (_, n, one, many) => `\uE000${ids[n]}|${one}|${many}\uE001`)
-      .replace(/\{(\d+)\}/g, (_, n) => mark(ids[n]))
-      .replace(/&lt;(\/?)(\d+)&gt;/g, (_, slash, n) => (slash ? tags[n]?.close : tags[n]?.open) ?? '') + tail;
-  }
-  // An icon or a number at the edge does not belong to the sentence.
-  const e = body.match(/^((?:\uE000\d+\uE001\s*)*)([\s\S]*?)((?:\s*\uE000\d+\uE001)*)$/);
-  if (e[1] || e[3]) return lead + e[1] + translate(e[2], look, plain) + e[3] + tail;
-  if (!plain && tags.length) return lead + body.split(/(<\/?[a-zA-Z](?:"[^"]*"|'[^']*'|[^'">])*>)/).map((p, i) => (i % 2 ? p : translate(p, look, plain))).join('') + tail;
-  untranslated.add(key);
-  return raw;
-}
-
-/** Translates every text and every spoken attribute of a template. Exported for the tool that lists all texts. */
-export function translateMarkup(strings, look) {
-  const src = strings.reduce((a, s, i) => a + mark(i - 1) + s);
-  let out = '', group = '', at = 0;
-  const flush = () => { out += translate(group, look, false); group = ''; };
-  const text = (s) => { group += s; };
-  for (const m of src.matchAll(TAG)) {
-    text(src.slice(at, m.index));
-    at = m.index + m[0].length;
-    const tag = m[0].replace(/ (aria-label|title|placeholder|alt|data-l)="([^"]*)"/g, (all, name, v) => (UR.test(v) ? ` ${name}="${translate(v, look, false)}"` : all));
-    if (INLINE.test(tag)) group += tag;
-    else { flush(); out += tag; }
-  }
-  text(src.slice(at));
-  flush();
-  return out;
-}
-/** Translates one plain sentence with values in it. */
-export const translateText = (strings, look) => translate(strings.reduce((a, s, i) => a + mark(i - 1) + s), look, true);
-
-/** asIs: the value stands inside a tag or a text box, where nothing may be added to it. */
-function pieces(s) {
-  const out = [];
-  let m, tag = false, box = false;
-  while ((m = s.match(MARK))) {
-    const before = s.slice(0, m.index);
-    if (before) out.push(before);
-    if (/[<>]/.test(before)) tag = before.lastIndexOf('<') > before.lastIndexOf('>');
-    if (/<\/?textarea/.test(before)) box = before.lastIndexOf('<textarea') > before.lastIndexOf('</textarea');
-    out.push(m[2] === undefined ? { i: +m[1], asIs: tag || box } : { i: +m[1], one: m[2], many: m[3] });
-    s = s.slice(m.index + m[0].length);
-  }
-  if (s) out.push(s);
-  return out;
+/** Keys that were asked for but do not exist. Shown in the console while developing, and read by the tests. */
+export const missing = new Set();
+const DEV = typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname);
+function find(key) {
+  const s = dicts[now]?.[key];
+  if (s !== undefined) return s;
+  if (!missing.has(key)) { missing.add(key); if (DEV) console.warn(`[i18n] no "${now}" text for "${key}"`); }
+  return dicts[LANG]?.[key] ?? key.split('.').pop();
 }
 const isOne = (v) => String(v).replace(/[\u200E\s]/g, '') === '1';
-const find = (key) => dict[key];
-const markupCache = new WeakMap(), textCache = new WeakMap();
+const SLOT = /\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
+const show = (v) => (v == null || v === false || v === true ? '' : Array.isArray(v) ? v.map(show).join('') : v instanceof Raw ? v.s : esc(iso(v)));
 
-/** Used by html``: the translated pieces of a template, or null when the screen is in Urdu. */
-export function markupPieces(strings) {
-  if (!dict) return null;
-  let p = markupCache.get(strings);
-  if (!p) { p = pieces(translateMarkup(strings, find)); markupCache.set(strings, p); }
-  return p;
+/** t(key, { name }): the text in the chosen language. {n|day|days} picks the word by the number. */
+export function t(key, vals) {
+  const s = find(key);
+  if (!vals) return s;
+  // A value that is already markup makes the whole sentence markup; everything else in it is escaped.
+  if (Object.values(vals).some(hasRaw)) return new Raw(esc(s).replace(SLOT, (_, n, one, many) => (one === undefined ? show(vals[n]) : isOne(vals[n]) ? one : many)));
+  return s.replace(SLOT, (_, n, one, many) => (one === undefined ? String(iso(vals[n]) ?? '') : isOne(vals[n]) ? one : many));
 }
-export const fill = (parts, vals, show) => parts.reduce((a, p) => a + (typeof p === 'string' ? p : p.one === undefined ? show(vals[p.i], p.asIs) : isOne(vals[p.i]) ? p.one : p.many), '');
+/** The same for the few texts that carry their own <b> or <bdi> in the dictionary. Values are escaped. */
+export const rich = (key, vals = {}) => new Raw(find(key).replace(SLOT, (_, n, one, many) => (one === undefined ? show(vals[n]) : isOne(vals[n]) ? one : many)));
 
-/**
- * tr('متن') or tr`${n} دوائیں`: the text in the chosen language.
- * tr('گولی', 'one'): the same Urdu word can need two translations; the second one is kept under 'گولی@one'.
- */
-export function tr(s, ...vals) {
-  if (typeof s === 'string') return dict ? dict[`${s}@${vals[0]}`] ?? translate(s, find, true) : s;
-  if (!dict) return s.reduce((a, x, i) => a + vals[i - 1] + x);
-  let p = textCache.get(s);
-  if (!p) { p = pieces(translateText(s, find)); textCache.set(s, p); }
-  return fill(p, vals, (v) => String(iso(v)));
+/** Words the app itself saves in a record. They are stored in Urdu since version 1 and shown in the chosen language. */
+const STORED = {
+  'ناشتے سے پہلے': 'doctor.beforeBreakfast',
+  'کھانے کے بعد': 'sign.afterFood',
+  'کسی بھی وقت': 'doctor.anyTime',
+  'بلڈ پریشر': 'purpose.bloodPressure',
+  'شوگر': 'purpose.sugarDiabetes',
+  'دل': 'purpose.heart',
+  'کولیسٹرول': 'purpose.cholesterol',
+  'درد': 'purpose.pain',
+  'بخار': 'purpose.fever',
+  'معدہ': 'purpose.stomach',
+  'سانس': 'purpose.breathing',
+  'تھائیرائیڈ': 'purpose.thyroid',
+  'نیند': 'purpose.sleep',
+  'وٹامن': 'purpose.vitamin',
+  'جراثیم کش (اینٹی بائیوٹک)': 'purpose.antibiotic',
+  'جلد': 'purpose.skin',
+  'آنکھ': 'purpose.eye',
+  'دیگر': 'purpose.other',
+  'عام درجۂ حرارت پر': 'storage.roomTemperature',
+  'فریج میں': 'storage.fridge',
+  'دھوپ اور نمی سے دور': 'storage.awaySunDamp',
+  'جنوری': 'month.january',
+  'فروری': 'month.february',
+  'مارچ': 'month.march',
+  'اپریل': 'month.april',
+  'مئی': 'month.may',
+  'جون': 'month.june',
+  'جولائی': 'month.july',
+  'اگست': 'month.august',
+  'ستمبر': 'month.september',
+  'اکتوبر': 'month.october',
+  'نومبر': 'month.november',
+  'دسمبر': 'month.december',
+  'اتوار': 'day.sunday',
+  'پیر': 'day.monday',
+  'منگل': 'day.tuesday',
+  'بدھ': 'day.wednesday',
+  'جمعرات': 'day.thursday',
+  'جمعہ': 'day.friday',
+  'ہفتہ': 'day.saturday',
+  'DEMO-A نمونہ گولی': 'demo.demoSampleTablet',
+  'DEMO-B نمونہ کیپسول': 'demo.demoBSampleCapsule',
+  'DEMO-C نمونہ شربت': 'demo.demoCSampleSyrup',
+  'DEMO-D نمونہ گولی': 'demo.demoDSampleTablet',
+  'نمونہ: جب ضرورت ہو': 'demo.sampleWhenNeeded',
+  'نمونہ مریض (DEMO)': 'demo.samplePatientDemo',
+  'یہ صرف نمونہ ہے۔ نام اور مقدار فرضی ہیں، کسی اصلی دوا کی ہدایت نہیں۔': 'demo.onlySampleNamesAmountsMade',
+  'ڈبی کا اندراج ہٹایا': 'record.boxRecordRemoved',
+  'گنتی کے بعد درستی': 'record.correctedAfterCounting',
+  'مددگار': 'account.helper',
+  'مریض': 'common.patient',
+  'ڈاکٹر': 'common.doctor',
+  'فارماسسٹ': 'common.pharmacist',
+  'ایڈمن': 'common.admin',
+};
+export const stored = (v) => (Object.hasOwn(STORED, v) ? t(STORED[v]) : v ?? '');
+
+const slotCache = new WeakMap();
+/** For html``: which values stand inside a tag or a text box, where no invisible marks may be added. */
+export function plainSlots(strings) {
+  let r = slotCache.get(strings);
+  if (r) return r;
+  let tag = false, box = false;
+  r = strings.map((s) => {
+    if (/[<>]/.test(s)) tag = s.lastIndexOf('<') > s.lastIndexOf('>');
+    if (/<\/?textarea/.test(s)) box = s.lastIndexOf('<textarea') > s.lastIndexOf('</textarea');
+    return tag || box;
+  });
+  slotCache.set(strings, r);
+  return r;
 }
 
-/** Text of index.html that is on the screen before the app starts. */
-function applyToPage() {
+if (typeof document !== 'undefined') {
   const root = document.documentElement;
-  root.lang = LANG_TAG;
-  root.dir = DIR;
-  root.dataset.lang = LANG;
-  if (!dict) return;
+  root.lang = LANG_TAG; root.dir = DIR; root.dataset.lang = LANG;
   const set = (sel, f) => { const el = document.querySelector(sel); if (el) f(el); };
-  set('#skip-link', (el) => { el.textContent = tr('سیدھا اصل حصے پر جائیں'); });
-  set('#bottomnav', (el) => { el.setAttribute('aria-label', tr('اہم حصے')); });
-  set('.boot p', (el) => { el.textContent = tr('دوائی کارڈ کھل رہا ہے…'); });
-  document.title = tr('دوائی کارڈ');
+  set('#skip-link', (el) => { el.textContent = t('app.skipToMain'); });
+  set('#bottomnav', (el) => { el.setAttribute('aria-label', t('app.mainParts')); });
+  set('.boot p', (el) => { el.textContent = t('app.opening'); });
+  document.title = t('common.dawaiCard');
 }
-if (typeof document !== 'undefined') applyToPage();

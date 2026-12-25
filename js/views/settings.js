@@ -1,5 +1,5 @@
 // Settings, About (public), Backup, Admin and the team Audio Studio.
-import { tr } from '../i18n.js';
+import { t, rich, iso, SPEECH } from '../i18n.js';
 import { html, raw, esc, bdi, formatBytes } from '../util.js';
 import { icon } from '../icons.js';
 import { fmtDate, dateStr } from '../time.js';
@@ -26,74 +26,74 @@ export async function settings() {
   const size = setting('textSize', 'normal');
   const pm = !!setting('projectMode', false);
   return {
-    title: tr('سیٹنگ'),
+    title: t('common.settings'),
     help: 'settings',
     nav: helper ? 'more' : false,
     back: helper ? '#/more' : homeOf(),
     html: html`<section class="page">
-      <h1>سیٹنگ</h1>
+      <h1>${t('common.settings')}</h1>
       <article class="card stack">
-        <h2>${icon('globe')}<span>زبان</span></h2>
+        <h2>${icon('globe')}<span>${t('common.language')}</span></h2>
         ${languageSeg()}
-        <p class="hint">آواز ہر زبان میں اردو ہی رہے گی۔ جو نام اور ہدایت آپ نے خود لکھی ہے، وہ ویسی ہی رہے گی۔</p>
+        <p class="hint">${t('common.voiceStaysUrduEveryLanguage')}</p>
       </article>
       <article class="card stack">
-        <h2>${icon('eye')}<span>متن کا سائز</span></h2>
-        <div class="seg" role="radiogroup" aria-label="متن کا سائز" data-pm="7">
-          <label class="seg-opt"><input type="radio" name="size" value="normal" ${size !== 'large' ? raw('checked') : ''}><span>عام</span></label>
-          <label class="seg-opt"><input type="radio" name="size" value="large" ${size === 'large' ? raw('checked') : ''}><span class="big-a">بڑا</span></label>
+        <h2>${icon('eye')}<span>${t('settings.textSize')}</span></h2>
+        <div class="seg" role="radiogroup" aria-label="${t('settings.textSize')}" data-pm="7">
+          <label class="seg-opt"><input type="radio" name="size" value="normal" ${size !== 'large' ? raw('checked') : ''}><span>${t('settings.normal')}</span></label>
+          <label class="seg-opt"><input type="radio" name="size" value="large" ${size === 'large' ? raw('checked') : ''}><span class="big-a">${t('settings.large')}</span></label>
         </div>
       </article>
       <article class="card stack">
-        <h2>${icon('grid')}<span>پروجیکٹ موڈ</span></h2>
-        <p>پروجیکٹ موڈ میں ہر سکرین پر چھوٹے نشان نظر آتے ہیں کہ کون سا ڈیزائن اصول کہاں استعمال ہوا (جیسے "1: نمایاں")۔</p>
-        <label class="switch"><input type="checkbox" id="pm" ${pm ? raw('checked') : ''}><span>پروجیکٹ موڈ دکھائیں</span></label>
-        <a class="link" href="#/about">سات اصولوں کی تفصیل</a>
+        <h2>${icon('grid')}<span>${t('settings.projectMode')}</span></h2>
+        <p>${t('settings.projectModeSmallMarksEvery')}</p>
+        <label class="switch"><input type="checkbox" id="pm" ${pm ? raw('checked') : ''}><span>${t('settings.showProjectMode')}</span></label>
+        <a class="link" href="#/about">${t('settings.detailsSevenPrinciples')}</a>
       </article>
       ${helper ? html`<article class="card stack">
-        <h2>${icon('user')}<span>آپ کا نام</span></h2>
-        <p class="hint">یہ نام ہر اندراج کے ساتھ لکھا جاتا ہے ("کس نے دوا دی")۔</p>
-        <form id="nm" class="row wrap"><label class="field"><span class="field-label">نام</span><input name="n" dir="auto" maxlength="40" value="${personName(recorderName())}"></label>
-          <button type="submit" class="btn btn-secondary">${icon('tick')}<span>محفوظ کریں</span></button></form>
+        <h2>${icon('user')}<span>${t('settings.name')}</span></h2>
+        <p class="hint">${t('settings.nameWrittenEveryRecordWho')}</p>
+        <form id="nm" class="row wrap"><label class="field"><span class="field-label">${t('common.name')}</span><input name="n" dir="auto" maxlength="40" value="${personName(recorderName())}"></label>
+          <button type="submit" class="btn btn-secondary">${icon('tick')}<span>${t('common.save')}</span></button></form>
       </article>
       <article class="card stack">
-        <h2>${icon('box')}<span>فون میں جگہ</span></h2>
-        <p>${info.persisted ? html`${icon('tick-circle')} ڈیٹا پکا محفوظ ہے: فون جگہ خالی کرتے وقت اسے خود نہیں مٹائے گا۔` : html`${icon('warning')} فون جگہ کم ہونے پر یہ ڈیٹا مٹا سکتا ہے۔ نیچے بٹن دبائیں اور باقاعدہ بیک اپ بنائیں۔`}</p>
-        ${info.usage != null ? html`<p class="hint">استعمال: ${formatBytes(info.usage)}${info.quota ? tr` (گنجائش ${formatBytes(info.quota)})` : ''}</p>` : ''}
-        ${info.persisted ? '' : html`<button type="button" class="btn btn-secondary" data-act="persist">${icon('lock')}<span>ڈیٹا پکا محفوظ کرنے کی درخواست</span></button>`}
-        <a class="btn btn-secondary" href="#/backup">${icon('backup')}<span>بیک اپ</span></a>
+        <h2>${icon('box')}<span>${t('settings.spacePhone')}</span></h2>
+        <p>${info.persisted ? html`${icon('tick-circle')} ${t('settings.dataKeptSafePhoneNot')}` : html`${icon('warning')} ${t('settings.phoneDeleteDataWhenSpace')}`}</p>
+        ${info.usage != null ? html`<p class="hint">${t('settings.used', { formatBytes: formatBytes(info.usage), x: info.quota ? ` ${t('settings.capacity', { formatBytes: formatBytes(info.quota) })}` : '' })}</p>` : ''}
+        ${info.persisted ? '' : html`<button type="button" class="btn btn-secondary" data-act="persist">${icon('lock')}<span>${t('settings.askPhoneKeepDataSafe')}</span></button>`}
+        <a class="btn btn-secondary" href="#/backup">${icon('backup')}<span>${t('common.backup')}</span></a>
       </article>` : ''}
       <article class="card stack">
-        <h2>${icon('lock')}<span>لاگ اِن</span></h2>
-        <p>اس فون پر: <bdi dir="ltr">${s?.email || ''}</bdi> — ${ROLE_INFO[s?.role]?.label || ''}</p>
+        <h2>${icon('lock')}<span>${t('common.login')}</span></h2>
+        <p>${rich('settings.phone', { x: s?.email || '', x2: ROLE_INFO[s?.role]?.label || '' })}</p>
         ${note(SAFETY.loginNote)}
-        <button type="button" class="btn btn-ghost danger" data-act="logout">${icon('logout')}<span>لاگ آؤٹ</span></button>
+        <button type="button" class="btn btn-ghost danger" data-act="logout">${icon('logout')}<span>${t('common.logOut')}</span></button>
       </article>
       <article class="card stack">
-        <h2>${icon('eye')}<span>یہ معلومات کون دیکھ سکتا ہے؟</span></h2>
+        <h2>${icon('eye')}<span>${t('settings.whoSeeInformation')}</span></h2>
         <ul class="plain">${SAFETY.sharedPhone.map((t) => html`<li>${t}</li>`)}</ul>
       </article>
       ${safety(SAFETY.privacy)}
-      <p class="hint center">دوائی کارڈ ورژن ${APP_VERSION}</p>
+      <p class="hint center">${t('settings.dawaiCardVersion', { APP_VERSION })}</p>
     </section>`,
     mount(root) {
       root.addEventListener('change', async (e) => {
-        if (e.target.name === 'size') { await setSetting('textSize', e.target.value); applyPrefs(); toast(tr('متن کا سائز بدل گیا۔'), { kind: 'ok' }); }
-        if (e.target.id === 'pm') { await setSetting('projectMode', e.target.checked); applyPrefs(); toast(e.target.checked ? tr('پروجیکٹ موڈ چالو ہے۔') : tr('پروجیکٹ موڈ بند ہے۔'), { kind: 'ok' }); }
+        if (e.target.name === 'size') { await setSetting('textSize', e.target.value); applyPrefs(); toast(t('settings.textSizeChanged'), { kind: 'ok' }); }
+        if (e.target.id === 'pm') { await setSetting('projectMode', e.target.checked); applyPrefs(); toast(e.target.checked ? t('settings.projectMode2') : t('settings.projectModeOff'), { kind: 'ok' }); }
       });
       root.querySelector('#nm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         await setSetting(`name:${s.email}`, e.target.elements.namedItem('n').value.trim());
-        toast(tr('نام محفوظ ہو گیا۔'), { kind: 'ok' });
+        toast(t('settings.nameSaved'), { kind: 'ok' });
       });
       return on(root, 'click', '[data-act]', async (e, el) => {
         if (el.dataset.act === 'persist') {
           const ok = await model.persistStorage();
-          toast(ok ? tr('ڈیٹا پکا محفوظ ہو گیا۔') : tr('براؤزر نے اجازت نہیں دی۔ ایپ کو ہوم سکرین پر انسٹال کریں اور بیک اپ بناتے رہیں۔'), { kind: ok ? 'ok' : 'error', timeout: 8000 });
+          toast(ok ? t('settings.dataNowKeptSafe') : t('settings.browserNotAllowInstallApp'), { kind: ok ? 'ok' : 'error', timeout: 8000 });
           rerender();
         }
         if (el.dataset.act === 'logout') {
-          if (!(await confirmSheet({ title: tr('لاگ آؤٹ کریں؟'), text: tr('ڈیٹا اسی فون میں رہے گا۔ دوبارہ لاگ اِن کر کے کھول سکتے ہیں۔'), ok: tr('لاگ آؤٹ'), okIcon: 'logout' }))) return;
+          if (!(await confirmSheet({ title: t('settings.logOut'), text: t('settings.dataStaysPhoneOpenLogging'), ok: t('common.logOut'), okIcon: 'logout' }))) return;
           await setSetting('patientMode', { active: false });
           await clearSession();
           location.hash = '#/login';
@@ -105,52 +105,52 @@ export async function settings() {
 
 // ---------------- about (public) ----------------
 const PRINCIPLE_WHERE = {
-  get 1() { return tr('مریض کی سکرین پر ابھی کی دوا سب سے بڑی؛ آج کی دوائیں سب سے اوپر؛ کارڈ بنائیں کا سب سے بڑا بٹن۔'); },
-  get 2() { return tr('لے لی پر سبز ٹک اور آواز؛ ہر محفوظ کام پر پیغام؛ ریکارڈنگ کا وقت چلتا دکھائی دیتا ہے۔'); },
-  get 3() { return tr('ہر بٹن پر تصویر اور لفظ؛ کھانے سے پہلے/بعد کے نشان؛ دبانے والی چیزیں بٹن جیسی۔'); },
-  get 4() { return tr('صبح، دوپہر، شام، رات کے رنگ اور نشان کارڈ، پرنٹ، اسٹیکر اور لاک سکرین پر ایک جیسے۔'); },
-  get 5() { return tr('ہر قدم پر ایک سوال؛ مریض کے لیے صرف چار بٹن؛ اضافی تفصیل چھپی رہتی ہے۔'); },
-  get 6() { return tr('ہر دوا کی تصدیق، دوہری دوا کی وارننگ، واپس کرنے کا موقع، باہر نکلنے کے لیے 3 سیکنڈ دبانا، اور کوئی خود ساختہ مقدار نہیں۔'); },
-  get 7() { return tr('نستعلیق اردو خط، بڑا متن، آواز میں ہدایت، رنگوں کے ساتھ نشان بھی، بڑے بٹن اور کی بورڈ سے چلنے کی سہولت۔'); },
+  get 1() { return t('settings.medicineNowBiggestPatientScreen'); },
+  get 2() { return t('settings.greenTickSoundTakenMessage'); },
+  get 3() { return t('settings.pictureWordEveryButtonSigns'); },
+  get 4() { return t('settings.coloursSignsMorningAfternoonEvening'); },
+  get 5() { return t('settings.oneQuestionEveryStepOnly'); },
+  get 6() { return t('settings.everyMedicineConfirmedWarningDouble'); },
+  get 7() { return t('settings.nastaliqUrduLetteringLargeText'); },
 };
 export async function about() {
   const s = getSession();
   return {
-    title: tr('ایپ کے بارے میں'),
+    title: t('common.aboutApp'),
     help: 'about',
     nav: isHelper() ? 'more' : false,
     back: s ? (isHelper() ? '#/more' : homeOf()) : '#/login',
     html: html`<section class="page about">
-      <h1>دوائی کارڈ کے بارے میں</h1>
-      <p class="lead">دوائی کارڈ گھر والوں کو ڈاکٹر کی پرچی سے ایک تصویری اور آواز والا کارڈ بنانے میں مدد دیتا ہے، تاکہ بزرگ اور وہ لوگ جو پڑھ نہیں سکتے، دیکھ اور سن کر اپنی دوا لے سکیں۔</p>
+      <h1>${t('settings.aboutDawaiCard')}</h1>
+      <p class="lead">${t('settings.dawaiCardHelpsFamilyMake')}</p>
       ${safety(SAFETY.notDoctor)}
       <article class="card">
-        <h2>${icon('grid')}<span>سات ڈیزائن اصول اور وہ کہاں ہیں</span></h2>
+        <h2>${icon('grid')}<span>${t('settings.sevenDesignPrinciplesWhereThey')}</span></h2>
         <ol class="principles">${Object.entries(PRINCIPLES).map(([n, p]) => html`<li data-pm="${n}"><strong>${n}. ${p.ur}${p.ur === p.en ? '' : ` (${p.en})`}</strong><p>${p.text}</p><p class="hint">${icon('pin')} ${PRINCIPLE_WHERE[n]}</p></li>`)}</ol>
-        ${s ? html`<label class="switch"><input type="checkbox" id="pm" ${setting('projectMode', false) ? raw('checked') : ''}><span>پروجیکٹ موڈ: ہر سکرین پر اصول کے نشان دکھائیں</span></label>` : ''}
+        ${s ? html`<label class="switch"><input type="checkbox" id="pm" ${setting('projectMode', false) ? raw('checked') : ''}><span>${t('settings.projectModeShowMarksPrinciples')}</span></label>` : ''}
       </article>
       <article class="card">
-        <h2>${icon('shield')}<span>حفاظت کے اصول</span></h2>
+        <h2>${icon('shield')}<span>${t('settings.safetyRules')}</span></h2>
         <ul class="plain">
           <li>${SAFETY.noGuess}</li><li>${SAFETY.photoNotRead}</li><li>${SAFETY.barcodeNotProof}</li><li>${SAFETY.noInteraction}</li>
-          <li>ایپ کسی بیماری کی تشخیص نہیں کرتی، اور دوا بند کرنے، دوبارہ شروع کرنے یا بدلنے کا مشورہ نہیں دیتی۔</li>
-          <li>رمضان میں ایپ کوئی وقت نہیں بدلتی، صرف لیبل دکھاتی ہے۔</li>
+          <li>${t('settings.appNotDiagnoseAnyIllness')}</li>
+          <li>${t('settings.ramadanAppChangesNoTime')}</li>
           <li>${SAFETY.missed}</li>
         </ul>
       </article>
       <article class="card">
-        <h2>${icon('lock')}<span>رازداری</span></h2>
-        <p>${SAFETY.privacy} کوئی چیز تب ہی باہر جاتی ہے جب آپ خود "بھیجیں" دبا کر تصدیق کریں۔</p>
+        <h2>${icon('lock')}<span>${t('settings.privacy')}</span></h2>
+        <p>${t('settings.somethingLeavesPhoneOnlyWhen', { privacy: SAFETY.privacy })}</p>
         <p>${SAFETY.loginNote}</p>
       </article>
       <article class="card">
-        <h2>${icon('note')}<span>لائسنس</span></h2>
+        <h2>${icon('note')}<span>${t('settings.licences')}</span></h2>
         <ul class="plain">
-          <li>خط: Noto Nastaliq Urdu — SIL Open Font License 1.1 (<a class="link" href="assets/fonts/OFL.txt" target="_blank" rel="noopener">متن</a>)</li>
-          <li>کیو آر کوڈ: qrcode-generator از Kazuhiko Arase — MIT License (<a class="link" href="libraries/qrcode-generator/LICENSE.txt" target="_blank" rel="noopener">متن</a>)</li>
-          <li>سب آئیکن اس منصوبے کے لیے خود بنائے گئے ہیں۔</li>
+          <li>${t('settings.fontNotoNastaliqUrduSil')}<a class="link" href="assets/fonts/OFL.txt" target="_blank" rel="noopener">${t('settings.text')}</a>)</li>
+          <li>${t('settings.qrCodeQrcodeGeneratorKazuhiko')}<a class="link" href="libraries/qrcode-generator/LICENSE.txt" target="_blank" rel="noopener">${t('settings.text')}</a>)</li>
+          <li>${t('settings.allIconsMadeProject')}</li>
         </ul>
-        <p class="hint">ورژن ${APP_VERSION}</p>
+        <p class="hint">${t('settings.version', { APP_VERSION })}</p>
       </article>
     </section>`,
     mount(root) {
@@ -165,32 +165,32 @@ export async function backup() {
   const last = setting('lastBackupAt', 0);
   const secure = !!globalThis.crypto?.subtle;
   return {
-    title: tr('بیک اپ'),
+    title: t('common.backup'),
     help: 'backup',
     nav: 'more',
     back: '#/more',
     html: html`<section class="page">
-      <h1>بیک اپ</h1>
-      <p class="lead">سارا ڈیٹا (مریض، دوائیں، تصویریں، آوازیں اور اندراج) ایک فائل میں پاس ورڈ کے ساتھ تالا لگا کر محفوظ کریں۔ فون بدلیں یا خراب ہو تو اسی فائل سے سب واپس آ جائے گا۔</p>
-      ${!secure ? note(tr('یہ کام صرف محفوظ (https) لنک پر ہو سکتا ہے۔'), 'danger') : ''}
-      <p>${last ? html`${icon('history')} آخری بیک اپ: ${fmtDate(dateStr(new Date(last)))}` : html`${icon('warning')} ابھی تک کوئی بیک اپ نہیں بنا۔`}</p>
+      <h1>${t('common.backup')}</h1>
+      <p class="lead">${t('settings.saveAllDataPatientsMedicines')}</p>
+      ${!secure ? note(t('error.nocrypto'), 'danger') : ''}
+      <p>${last ? html`${icon('history')} ${t('settings.lastBackup')} ${fmtDate(dateStr(new Date(last)))}` : html`${icon('warning')} ${t('settings.noBackupMadeYet')}`}</p>
       <form id="ex" class="card stack" novalidate data-pm="6">
-        <h2>${icon('download')}<span>بیک اپ فائل بنائیں</span></h2>
-        <label class="field"><span class="field-label">نیا پاس ورڈ (کم از کم 6 حروف)</span><input type="password" name="p1" autocomplete="new-password" dir="ltr"></label>
-        <label class="field"><span class="field-label">پاس ورڈ دوبارہ</span><input type="password" name="p2" autocomplete="new-password" dir="ltr"></label>
-        ${note(tr('یہ پاس ورڈ بھول گئے تو بیک اپ نہیں کھلے گا۔ کوئی اسے واپس نہیں لا سکتا۔'), 'warn')}
+        <h2>${icon('download')}<span>${t('settings.makeBackupFile')}</span></h2>
+        <label class="field"><span class="field-label">${t('settings.newPasswordLeast6Characters')}</span><input type="password" name="p1" autocomplete="new-password" dir="ltr"></label>
+        <label class="field"><span class="field-label">${t('settings.passwordAgain')}</span><input type="password" name="p2" autocomplete="new-password" dir="ltr"></label>
+        ${note(t('settings.ifForgetPasswordBackupNot'), 'warn')}
         <p class="err" role="alert" hidden></p>
-        <button type="submit" class="btn btn-primary" ${secure ? '' : raw('disabled')}>${icon('download')}<span>بیک اپ بنائیں</span></button>
+        <button type="submit" class="btn btn-primary" ${secure ? '' : raw('disabled')}>${icon('download')}<span>${t('settings.makeBackup')}</span></button>
       </form>
       <form id="im" class="card stack" novalidate>
-        <h2>${icon('upload')}<span>بیک اپ سے واپس لائیں</span></h2>
-        <label class="field"><span class="field-label">بیک اپ فائل</span><input type="file" name="f" accept=".json,application/json"></label>
-        <label class="field"><span class="field-label">اس بیک اپ کا پاس ورڈ</span><input type="password" name="p" autocomplete="current-password" dir="ltr"></label>
-        ${note(tr('واپس لانے سے اس فون کا موجودہ ڈیٹا بیک اپ والے ڈیٹا سے بدل جائے گا۔'), 'warn')}
+        <h2>${icon('upload')}<span>${t('settings.restoreBackup')}</span></h2>
+        <label class="field"><span class="field-label">${t('settings.backupFile')}</span><input type="file" name="f" accept=".json,application/json"></label>
+        <label class="field"><span class="field-label">${t('settings.passwordBackup')}</span><input type="password" name="p" autocomplete="current-password" dir="ltr"></label>
+        ${note(t('settings.restoringReplacesDataNowPhone'), 'warn')}
         <p class="err" role="alert" hidden></p>
-        <button type="submit" class="btn btn-secondary" ${secure ? '' : raw('disabled')}>${icon('upload')}<span>فائل کھولیں</span></button>
+        <button type="submit" class="btn btn-secondary" ${secure ? '' : raw('disabled')}>${icon('upload')}<span>${t('settings.openFile')}</span></button>
       </form>
-      ${safety(tr('بیک اپ فائل پاس ورڈ سے بند ہوتی ہے۔ پھر بھی اسے صرف اپنے پاس رکھیں۔'))}
+      ${safety(t('settings.backupFileLockedPasswordStill'))}
     </section>`,
     mount(root) {
       const ex = root.querySelector('#ex');
@@ -200,8 +200,8 @@ export async function backup() {
         e.preventDefault();
         ex.querySelector('.err').hidden = true;
         const p1 = ex.elements.namedItem('p1').value, p2 = ex.elements.namedItem('p2').value;
-        if (p1.length < 6) { fail(ex, tr('پاس ورڈ کم از کم 6 حروف کا ہو۔')); return; }
-        if (p1 !== p2) { fail(ex, tr('دونوں پاس ورڈ ایک جیسے نہیں۔')); return; }
+        if (p1.length < 6) { fail(ex, t('error.short')); return; }
+        if (p1 !== p2) { fail(ex, t('settings.twoPasswordsNotSame')); return; }
         const btn = ex.querySelector('[type=submit]');
         busy(btn, true);
         try {
@@ -210,11 +210,11 @@ export async function backup() {
           await setSetting('lastBackupAt', Date.now());
           ex.reset();
           await openSheet({
-            title: tr('بیک اپ بن گیا اور جانچ ہو گئی'),
-            body: html`<p class="lead">${icon('tick-circle')} فائل <bdi dir="ltr">${filename}</bdi> فون میں محفوظ ہو گئی۔ فائل دوبارہ کھول کر جانچی گئی ہے۔</p>
+            title: t('settings.backupMadeChecked'),
+            body: html`<p class="lead">${icon('tick-circle')} ${rich('settings.fileSavedPhoneOpenedAgain', { filename })}</p>
               <ul class="plain">${Object.entries(counts).filter(([, n]) => n).map(([k, n]) => html`<li>${STORE_LABELS[k]}: ${n}</li>`)}</ul>
-              ${note(tr('اس فائل کو کسی دوسری جگہ بھی رکھیں، جیسے کسی رشتہ دار کا فون یا اپنی ای میل۔'))}`,
-            actions: [{ label: tr('ٹھیک ہے'), value: true }],
+              ${note(t('settings.keepFileAnotherPlaceToo'))}`,
+            actions: [{ label: t('common.ok'), value: true }],
           });
           rerender();
         } catch (er) { fail(ex, errorText(er)); }
@@ -225,25 +225,25 @@ export async function backup() {
         im.querySelector('.err').hidden = true;
         const file = im.elements.namedItem('f').files[0];
         const pw = im.elements.namedItem('p').value;
-        if (!file) { fail(im, tr('بیک اپ فائل چنیں۔')); return; }
-        if (!pw) { fail(im, tr('پاس ورڈ لکھیں۔')); return; }
+        if (!file) { fail(im, t('settings.chooseBackupFile')); return; }
+        if (!pw) { fail(im, t('settings.writePassword')); return; }
         const btn = im.querySelector('[type=submit]');
         busy(btn, true);
         try {
           const { env, data } = await readBackup(await file.text(), pw);
           const ok = await confirmSheet({
-            title: tr('یہ بیک اپ واپس لائیں؟'),
-            body: html`<p class="lead">بیک اپ کی تاریخ: <bdi dir="ltr">${env.createdLocal || ''}</bdi></p>
+            title: t('settings.restoreBackup2'),
+            body: html`<p class="lead">${rich('settings.dateBackup', { x: env.createdLocal || '' })}</p>
               <ul class="plain">${Object.entries(env.counts || {}).filter(([, n]) => n).map(([k, n]) => html`<li>${STORE_LABELS[k] || k}: ${n}</li>`)}</ul>
-              ${note(tr('اس فون کا موجودہ ڈیٹا ہٹ کر بیک اپ والا ڈیٹا آ جائے گا۔ آپ کا لاگ اِن ویسا ہی رہے گا۔'), 'warn')}`,
-            ok: tr('ہاں، واپس لائیں'),
+              ${note(t('settings.dataNowPhoneRemovedData'), 'warn')}`,
+            ok: t('settings.yesRestore'),
             okIcon: 'upload',
             danger: true,
           });
           if (!ok) return;
           const res = await restoreBackup(data);
-          if (!res.ok) { fail(im, tr('ڈیٹا واپس آ گیا مگر گنتی میں فرق ہے۔ دوبارہ کوشش کریں۔')); return; }
-          toast(tr('بیک اپ واپس آ گیا اور جانچ ہو گئی۔'), { kind: 'ok', timeout: 6000 });
+          if (!res.ok) { fail(im, t('settings.dataCameBackButCounts')); return; }
+          toast(t('settings.backupRestoredChecked'), { kind: 'ok', timeout: 6000 });
           startReminders();
           setTimeout(() => location.reload(), 900);
         } catch (er) { fail(im, errorText(er)); }
@@ -263,51 +263,51 @@ export async function admin() {
   const ready = clips.filter((c) => c.ready).length;
   const recorded = clips.filter((c) => c.team).length;
   return {
-    title: tr('ایڈمن'),
+    title: t('common.admin'),
     help: 'admin',
     nav: 'more',
     back: '#/more',
     html: html`<section class="page">
-      <h1>ایڈمن</h1>
+      <h1>${t('common.admin')}</h1>
       ${note(SAFETY.loginNote, 'warn')}
       <article class="card">
-        <h2>${icon('family')}<span>اکاؤنٹس (${ACCOUNTS.length})</span></h2>
+        <h2>${icon('family')}<span>${t('settings.accounts', { n: ACCOUNTS.length })}</span></h2>
         ${ROLE_ORDER.map((r) => html`<details class="acc-group"><summary>${icon(ROLE_INFO[r].icon)}<span>${ROLE_INFO[r].label} (${ACCOUNTS.filter((a) => a.role === r).length})</span></summary>
           <p class="hint">${ROLE_INFO[r].note}</p>
           <ul class="plain">${ACCOUNTS.filter((a) => a.role === r).map((a) => html`<li><bdi dir="ltr">${a.email}</bdi> — ${personName(a.name)}</li>`)}</ul></details>`)}
       </article>
       <article class="card">
-        <h2>${icon('speaker')}<span>ٹیم کی آوازیں</span></h2>
-        <p>${clips.length} ٹکڑوں میں سے ${recorded} ریکارڈ ہوئے، ${ready} تصدیق شدہ۔</p>
-        <a class="btn btn-primary" href="#/audio-studio">${icon('mic')}<span>آڈیو اسٹوڈیو</span></a>
+        <h2>${icon('speaker')}<span>${t('common.teamVoices')}</span></h2>
+        <p>${t('settings.piecesRecordedVerified', { n: clips.length, recorded, ready })}</p>
+        <a class="btn btn-primary" href="#/audio-studio">${icon('mic')}<span>${t('settings.audioStudio')}</span></a>
       </article>
       <article class="card">
-        <h2>${icon('box')}<span>ڈیٹا</span></h2>
+        <h2>${icon('box')}<span>${t('settings.data')}</span></h2>
         <ul class="plain">${db.STORES.map((s) => html`<li>${STORE_LABELS[s]}: ${counts[s]}</li>`)}</ul>
-        ${info.usage != null ? html`<p class="hint">استعمال: ${formatBytes(info.usage)}${info.quota ? tr` (گنجائش ${formatBytes(info.quota)})` : ''} · ${info.persisted ? tr('پکا محفوظ') : tr('پکا محفوظ نہیں')}</p>` : ''}
+        ${info.usage != null ? html`<p class="hint">${t('settings.used2', { formatBytes: formatBytes(info.usage), x: info.quota ? ` ${t('settings.capacity', { formatBytes: formatBytes(info.quota) })}` : '', x2: info.persisted ? t('settings.keptSafe') : t('settings.notKeptSafe') })}</p>` : ''}
         <div class="row wrap">
-          <button type="button" class="btn btn-secondary" data-act="demo">${icon('cards')}<span>نمونہ کارڈ بنائیں</span></button>
-          <a class="btn btn-secondary" href="#/backup">${icon('backup')}<span>بیک اپ</span></a>
+          <button type="button" class="btn btn-secondary" data-act="demo">${icon('cards')}<span>${t('settings.makeSampleCard')}</span></button>
+          <a class="btn btn-secondary" href="#/backup">${icon('backup')}<span>${t('common.backup')}</span></a>
         </div>
       </article>
-      <div class="danger-zone"><button type="button" class="btn btn-ghost danger" data-act="wipe">${icon('trash')}<span>اس فون کا سارا ڈیٹا مٹائیں</span></button></div>
+      <div class="danger-zone"><button type="button" class="btn btn-ghost danger" data-act="wipe">${icon('trash')}<span>${t('settings.deleteAllDataPhone')}</span></button></div>
     </section>`,
     mount(root) {
       return on(root, 'click', '[data-act]', async (e, el) => {
         if (el.dataset.act === 'demo') { const p = await createDemo(); location.hash = `#/card/${p.id}`; }
         if (el.dataset.act === 'wipe') {
           const v = await formSheet({
-            title: tr('سارا ڈیٹا مٹائیں؟'),
-            intro: tr('سب مریض، دوائیں، تصویریں، آوازیں اور اندراج ہمیشہ کے لیے مٹ جائیں گے۔ پہلے بیک اپ بنا لیں۔ تصدیق کے لیے نیچے "مٹائیں" لکھیں۔'),
-            fields: [{ name: 'w', label: tr('یہاں لکھیں: مٹائیں'), required: true }],
-            ok: tr('ہمیشہ کے لیے مٹائیں'),
+            title: t('settings.deleteAllData'),
+            intro: t('settings.allPatientsMedicinesPhotosVoices'),
+            fields: [{ name: 'w', label: t('common.typeDelete'), required: true }],
+            ok: t('common.deleteEver'),
             okIcon: 'trash',
             danger: true,
-            validate: (x) => (isDeleteWord(x.w) ? null : tr('تصدیق کے لیے بالکل "مٹائیں" لکھیں۔')),
+            validate: (x) => (isDeleteWord(x.w) ? null : t('common.confirmTypeExactlyDelete')),
           });
           if (!v) return;
           await model.wipeAll(['session', 'textSize', 'projectMode']);
-          toast(tr('سارا ڈیٹا مٹا دیا گیا۔'), { kind: 'ok' });
+          toast(t('settings.allDataDeleted'), { kind: 'ok' });
           setTimeout(() => location.reload(), 700);
         }
       });
@@ -323,7 +323,7 @@ function clipPackage(list) {
       const ext = /mp4/.test(c.team.mime) ? 'm4a' : /ogg/.test(c.team.mime) ? 'ogg' : 'webm';
       const file = `audio/${c.id}.${ext}`;
       files.push({ name: file, data: new Uint8Array(c.team.data) });
-      clips.push({ id: c.id, file, verified: true, verifiedBy: c.team.verifiedBy || '' });
+      clips.push({ id: c.id, lang: SPEECH, file, verified: true, verifiedBy: c.team.verifiedBy || '' });
     } else if (c.bundled?.verified) clips.push(c.bundled);
   }
   files.push({ name: 'audio/manifest.json', data: new TextEncoder().encode(JSON.stringify({ version: 1, clips }, null, 2)) });
@@ -335,28 +335,28 @@ export async function audioStudio() {
   const list = await clipStatus();
   const me = recorderName();
   const groups = [...new Set(list.map((c) => c.group))];
-  const statusOf = (c) => (c.ready ? (c.team?.verified ? tr('تصدیق شدہ') : tr('ایپ کے ساتھ موجود')) : c.team ? tr('تصدیق باقی') : tr('ریکارڈ نہیں ہوا'));
+  const statusOf = (c) => (c.ready ? (c.team?.verified ? t('settings.verified') : t('settings.comesApp')) : c.team ? t('common.notConfirmedYet') : t('settings.notRecorded'));
   return {
-    title: tr('آڈیو اسٹوڈیو'),
+    title: t('settings.audioStudio'),
     help: 'audioStudio',
     nav: 'more',
     back: '#/admin',
     html: html`<section class="page studio">
-      <h1>آڈیو اسٹوڈیو</h1>
-      <p class="lead">یہ چھوٹے ٹکڑے جڑ کر جملہ بناتے ہیں، جیسے "صبح — یہ دوا — ایک — گولی — کھانے کے بعد لیں"۔ جملہ تب ہی چلتا ہے جب اس کے سب ٹکڑے تصدیق شدہ ہوں، ورنہ کچھ نہیں چلتا۔</p>
-      ${note(tr('ایک شخص ریکارڈ کرے، دوسرا سن کر تصدیق کرے۔ صاف، آہستہ اور مکمل لفظ بولیں۔'), 'warn')}
-      <p>${list.length} میں سے ${list.filter((c) => c.ready).length} تیار</p>
-      ${list.some((c) => c.team?.verified) ? html`<button type="button" class="btn btn-secondary" data-act="export">${icon('download')}<span>تصدیق شدہ آوازیں فائل میں نکالیں</span></button>
-        <p class="hint">یہ فائل ٹیم کے لیے ہے۔ اس کے اندر کا audio فولڈر ایپ کے audio فولڈر کی جگہ رکھیں، تو یہ آوازیں ہر فون پر چلیں گی۔</p>` : ''}
-      ${groups.map((g) => html`<section class="card"><h2>${tr(g)}</h2><ul class="list clip-list">
+      <h1>${t('settings.audioStudio')}</h1>
+      <p class="lead">${t('settings.smallUrduPiecesJoinMake')}</p>
+      ${note(t('settings.onePersonRecordsAnotherListens'), 'warn')}
+      <p>${t('settings.ready', { n: list.length, n2: list.filter((c) => c.ready).length })}</p>
+      ${list.some((c) => c.team?.verified) ? html`<button type="button" class="btn btn-secondary" data-act="export">${icon('download')}<span>${t('settings.exportVerifiedVoicesFile')}</span></button>
+        <p class="hint">${t('settings.fileTeamPutAudioFolder')}</p>` : ''}
+      ${groups.map((g) => html`<section class="card"><h2>${list.find((c) => c.group === g).groupName}</h2><ul class="list clip-list">
         ${list.filter((c) => c.group === g).map((c) => html`<li class="list-row clip ${c.ready ? 'is-ready' : ''}" data-clip="${c.id}">
-          <span class="lc-main"><strong>${bdi(c.text)}</strong><span class="lc-sub"><bdi dir="ltr">${c.id}</bdi> · ${statusOf(c)}${c.team?.recordedBy ? tr` · ریکارڈ: ${personName(c.team.recordedBy)}` : ''}${c.team?.verifiedBy ? tr` · تصدیق: ${personName(c.team.verifiedBy)}` : ''}</span></span>
+          <span class="lc-main"><strong>${bdi(c.text)}</strong><span class="lc-sub"><bdi dir="ltr">${c.id}</bdi> · ${statusOf(c)}${c.team?.recordedBy ? ` ${t('settings.recorded', { recordedBy: personName(c.team.recordedBy) })}` : ''}${c.team?.verifiedBy ? ` ${t('settings.verified2', { verifiedBy: personName(c.team.verifiedBy) })}` : ''}</span></span>
           <span class="row">
-            ${c.team ? html`<button type="button" class="icon-btn" data-a="play" aria-label="سنیں">${icon('play')}</button>` : ''}
-            <button type="button" class="icon-btn" data-a="rec" aria-label="ریکارڈ کریں">${icon('mic')}</button>
-            ${c.team && !c.team.verified ? html`<button type="button" class="btn btn-sm btn-primary" data-a="verify" ${c.team.recordedBy === me ? raw(`disabled title="${esc(tr('کوئی دوسرا شخص تصدیق کرے'))}"`) : ''}>${icon('tick')}<span>تصدیق</span></button>` : ''}
-            ${c.team?.verified ? html`<button type="button" class="btn btn-sm btn-ghost" data-a="unverify">${icon('undo')}<span>تصدیق واپس</span></button>` : ''}
-            ${c.team ? html`<button type="button" class="icon-btn" data-a="del" aria-label="مٹائیں">${icon('trash')}</button>` : ''}
+            ${c.team ? html`<button type="button" class="icon-btn" data-a="play" aria-label="${t('common.listen')}">${icon('play')}</button>` : ''}
+            <button type="button" class="icon-btn" data-a="rec" aria-label="${t('settings.record')}">${icon('mic')}</button>
+            ${c.team && !c.team.verified ? html`<button type="button" class="btn btn-sm btn-primary" data-a="verify" ${c.team.recordedBy === me ? raw(`disabled title="${esc(t('settings.anotherPersonMustConfirm'))}"`) : ''}>${icon('tick')}<span>${t('common.confirm2')}</span></button>` : ''}
+            ${c.team?.verified ? html`<button type="button" class="btn btn-sm btn-ghost" data-a="unverify">${icon('undo')}<span>${t('settings.takeBackConfirmation')}</span></button>` : ''}
+            ${c.team ? html`<button type="button" class="icon-btn" data-a="del" aria-label="${t('common.delete')}">${icon('trash')}</button>` : ''}
           </span></li>`)}
       </ul></section>`)}
     </section>`,
@@ -372,21 +372,21 @@ export async function audioStudio() {
           const url = URL.createObjectURL(new Blob([c.team.data], { type: c.team.mime }));
           playing = new Audio(url);
           playing.onended = () => URL.revokeObjectURL(url);
-          playing.play().catch(() => toast(tr('آواز نہیں چل سکی۔'), { kind: 'error' }));
+          playing.play().catch(() => toast(t('settings.voiceCouldNotPlayed'), { kind: 'error' }));
         }
         if (a === 'rec') {
           let cleanup = null;
           await openSheet({
-            title: tr`ریکارڈ کریں: ${c.text}`,
-            body: html`<p class="lead">بالکل یہی بولیں: <strong>${c.text}</strong></p><div id="studio-rec"></div>`,
+            title: t('settings.record2', { text: c.text }),
+            body: html`<p class="lead">${rich('settings.sayExactly', { text: c.text })}</p><div id="studio-rec"></div>`,
             onMount: (sheet, close) => {
               cleanup = mountRecorder(sheet.querySelector('#studio-rec'), {
                 maxSec: id.startsWith('help-') ? 30 : 8,
-                label: tr('ریکارڈ کریں'),
+                label: t('settings.record'),
                 onChange: async (blob) => {
                   if (!blob) return;
-                  await model.saveTeamClip(id, blob);
-                  toast(tr('محفوظ ہو گیا۔ اب کوئی دوسرا شخص سن کر تصدیق کرے۔'), { kind: 'ok', timeout: 6000 });
+                  await model.saveTeamClip(c.saveId, blob);
+                  toast(t('settings.savedNowAnotherPersonShould'), { kind: 'ok', timeout: 6000 });
                   close(true);
                 },
               });
@@ -396,20 +396,20 @@ export async function audioStudio() {
           rerender();
         }
         if (a === 'verify') {
-          if (c.team.recordedBy === me) { toast(tr('اپنی ریکارڈنگ کی تصدیق خود نہیں کر سکتے۔'), { kind: 'error' }); return; }
-          await model.setTeamClipVerified(id, true);
+          if (c.team.recordedBy === me) { toast(t('settings.cannotConfirmOwnRecording'), { kind: 'error' }); return; }
+          await model.setTeamClipVerified(c.saveId, true);
           rerender();
         }
-        if (a === 'unverify') { await model.setTeamClipVerified(id, false); rerender(); }
+        if (a === 'unverify') { await model.setTeamClipVerified(c.saveId, false); rerender(); }
         if (a === 'del') {
-          if (!(await confirmSheet({ title: tr('یہ ریکارڈنگ مٹائیں؟'), ok: tr('ہاں، مٹائیں'), danger: true }))) return;
-          await model.deleteTeamClip(id);
+          if (!(await confirmSheet({ title: t('settings.deleteRecording'), ok: t('common.yesDelete'), danger: true }))) return;
+          await model.deleteTeamClip(c.saveId);
           rerender();
         }
       });
       const offExport = on(root, 'click', '[data-act="export"]', () => {
         download(clipPackage(list), `dawai-card-audio-${dateStr(new Date())}.zip`);
-        toast(tr('فائل فون کے ڈاؤن لوڈ میں محفوظ ہو گئی۔'), { kind: 'ok' });
+        toast(t('settings.fileSavedPhonesDownloads'), { kind: 'ok' });
       });
       return () => { off(); offExport(); playing?.pause(); };
     },

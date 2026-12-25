@@ -1,5 +1,5 @@
 // In-app reminders (only while the app is open or was opened recently) and calendar (.ics) export.
-import { tr, iso, DIR, LANG_TAG } from './i18n.js';
+import { t, iso, DIR, LANG_TAG } from './i18n.js';
 import { listPatients, medsOf, dayPlan, classify, slotList, scheduledOn, endDate, medName } from './model.js';
 import { setting } from './state.js';
 import { BAND, dateTimeOf, dateStr, diffDays, careDay, addDays, isTime } from './time.js';
@@ -34,8 +34,8 @@ async function notify(p, i) {
   const fresh = (await dayPlan(p.id, i.date)).find((x) => x.key === i.key);
   if (!setting('inAppReminders', false) || !fresh || fresh.status !== 'pending' || fresh.time !== i.time) return;
   const withName = setting('reminderNames', false);
-  const title = tr`دوا کا وقت: ${BAND[i.slot].label}`;
-  const body = withName ? `${iso(medName(i.med))} — ${doseText(i.dose)}` : tr('دوائی کارڈ کھول کر دیکھیں۔');
+  const title = t('reminder.medicineTime', { x: BAND[i.slot].label });
+  const body = withName ? `${iso(medName(i.med))} — ${doseText(i.dose)}` : t('reminder.openDawaiCardSee');
   const opts = { body, tag: `${i.key}|${i.date}`, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: LANG_TAG, dir: DIR, data: { url: `#/today/${p.id}` } };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -89,8 +89,8 @@ export function buildICS(patient, meds, { withMedName = false, withPatientName =
       if (m.schedule.freq === 'weekdays' && m.schedule.weekdays?.length) rrule = `RRULE:FREQ=WEEKLY;BYDAY=${m.schedule.weekdays.map((d) => DAY[(d + shift) % 7]).join(',')}`;
       const end = endDate(m.schedule);
       if (end) rrule += `;UNTIL=${addDays(end, shift).replace(/-/g, '')}T235959`;
-      const summary = [tr('دوا کا وقت'), BAND[s.slot].label, withMedName ? iso(medName(m)) : '', withPatientName ? iso(patient.name) : ''].filter(Boolean).join(' — ');
-      const desc = withMedName ? `${iso(medName(m))}: ${doseText(s.dose)}` : tr('دوائی کارڈ کھول کر دیکھیں۔');
+      const summary = [t('common.medicineTimes'), BAND[s.slot].label, withMedName ? iso(medName(m)) : '', withPatientName ? iso(patient.name) : ''].filter(Boolean).join(' — ');
+      const desc = withMedName ? `${iso(medName(m))}: ${doseText(s.dose)}` : t('reminder.openDawaiCardSee');
       lines.push('BEGIN:VEVENT', `UID:${m.id}-${s.slot}@dawai-card`, `DTSTAMP:${now}`, `DTSTART:${local}`, 'DURATION:PT15M', rrule,
         fold(`SUMMARY:${esc(summary)}`), fold(`DESCRIPTION:${esc(desc)}`),
         'BEGIN:VALARM', 'ACTION:DISPLAY', fold(`DESCRIPTION:${esc(summary)}`), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');

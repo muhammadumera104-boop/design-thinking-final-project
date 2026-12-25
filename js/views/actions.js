@@ -1,5 +1,5 @@
 // Card actions shared by several screens: give to patient, print, WhatsApp share, listen.
-import { tr } from '../i18n.js';
+import { t } from '../i18n.js';
 import { html, bdi } from '../util.js';
 import { setSetting, getSession } from '../state.js';
 import { currentMeds, medsOf, waitingMeds, changeState, medName } from '../model.js';
@@ -13,7 +13,7 @@ import { errorText } from '../strings.js';
 /** A card without a current medicine has nothing to print, send, speak or hand over. Says so instead of doing nothing. */
 async function hasMeds(patient) {
   if ((await currentMeds(patient.id)).length) return true;
-  toast(tr('اس کارڈ پر ابھی کوئی تصدیق شدہ دوا نہیں۔ پہلے دوا شامل کر کے تصدیق کریں۔'), { kind: 'error' });
+  toast(t('actions.cardNoConfirmedMedicineYet'), { kind: 'error' });
   return false;
 }
 
@@ -21,20 +21,20 @@ export async function startPatientMode(patient) {
   if (!(await hasMeds(patient))) return;
   const waiting = waitingMeds(await medsOf(patient.id, { all: true }));
   const ok = await confirmSheet({
-    title: tr('مریض کو دیں'),
-    body: html`<p class="lead">فون اب مریض والی آسان سکرین پر چلا جائے گا۔ اس میں صرف چار بٹن ہوں گے: لے لی، ابھی نہیں، سنیں، مدد۔</p>
-      ${waiting.length ? note(html`${names(waiting)}: تصدیق باقی ہے، اس لیے مریض کی سکرین پر نہیں آئے گی۔`, 'warn') : ''}
-      ${note(tr('واپس آنے کے لیے اوپر والا "باہر نکلیں" بٹن 3 سیکنڈ دبائے رکھیں، یا دوسرا طریقہ چن کر سکرین پر دکھایا گیا نمبر لکھیں۔'))}`,
-    ok: tr('مریض کو دیں'),
+    title: t('common.givePatient'),
+    body: html`<p class="lead">${t('actions.phoneNowGoSimplePatient')}</p>
+      ${waiting.length ? note(html`${t('actions.notConfirmedYetNotAppear', { names: names(waiting) })}`, 'warn') : ''}
+      ${note(t('actions.comeBackHoldExitButton'))}`,
+    ok: t('common.givePatient'),
     okIcon: 'hand',
-    cancel: tr('ابھی نہیں'),
+    cancel: t('common.notNow'),
   });
   if (!ok) return;
   await setSetting('patientMode', { active: true, patientId: patient.id, startedBy: getSession()?.email || '', at: Date.now() });
   location.hash = '#/patient';
 }
 
-const names = (list) => html`<strong>${list.map((m, i) => html`${i ? tr('، ') : ''}${bdi(medName(m))}`)}</strong>`;
+const names = (list) => html`<strong>${list.map((m, i) => html`${i ? t('common.comma') + ' ' : ''}${bdi(medName(m))}`)}</strong>`;
 
 /**
  * Asked before anything leaves the phone on paper or as a picture. The card itself is made only when every medicine is confirmed (strict).
@@ -45,14 +45,14 @@ export async function cardReady(patient, { strict = false } = {}) {
   const changing = (await currentMeds(patient.id)).filter(changeState);
   if (!waiting.length && !changing.length) return true;
   const answer = await openSheet({
-    title: strict ? tr('کارڈ ابھی مکمل نہیں') : tr('یہ ابھی مکمل نہیں'),
-    body: html`${waiting.length ? note(html`${names(waiting)}: تصدیق باقی ہے، اس لیے اس میں شامل نہیں۔`, 'warn') : ''}
-      ${changing.length ? note(html`${names(changing)}: ہدایت بدل رہی ہے، نئی ہدایت کی تصدیق نہیں ہوئی۔ اس میں ابھی پرانی ہدایت ہے۔`, 'danger') : ''}
-      <p>${strict ? tr('سب دواؤں کی تصدیق کے بعد کارڈ پرنٹ کریں یا بھیجیں، ورنہ گھر میں ادھورا یا پرانا کارڈ چلتا رہے گا۔') : tr('بہتر ہے پہلے تصدیق مکمل کریں۔')}</p>`,
+    title: strict ? t('actions.cardNotCompleteYet') : t('actions.notCompleteYet'),
+    body: html`${waiting.length ? note(html`${t('actions.notConfirmedYetNotIncluded', { names: names(waiting) })}`, 'warn') : ''}
+      ${changing.length ? note(html`${t('actions.instructionChangingNewOneNot', { names: names(changing) })}`, 'danger') : ''}
+      <p>${strict ? t('actions.printSendCardAfterEvery') : t('actions.betterFinishConfirmingFirst')}</p>`,
     actions: [
-      { label: tr('پہلے تصدیق مکمل کریں'), value: 'go', kind: 'primary', icon: 'tick' },
-      ...(strict ? [] : [{ label: tr('پھر بھی نکالیں'), value: 'anyway', kind: 'danger' }]),
-      { label: tr('واپس'), value: '', kind: 'secondary' },
+      { label: t('actions.finishConfirmingFirst'), value: 'go', kind: 'primary', icon: 'tick' },
+      ...(strict ? [] : [{ label: t('actions.continueAnyway'), value: 'anyway', kind: 'danger' }]),
+      { label: t('common.back'), value: '', kind: 'secondary' },
     ],
   });
   if (answer === 'go') {
@@ -72,7 +72,7 @@ export async function cardBlobs(patient) {
 export async function printCard(patient, btn) {
   if (!(await hasMeds(patient)) || !(await cardReady(patient, { strict: true }))) return;
   busy(btn, true);
-  try { await printImages(await cardBlobs(patient), tr`دوائی کارڈ — ${patient.name}`); }
+  try { await printImages(await cardBlobs(patient), t('actions.dawaiCard', { name: patient.name })); }
   catch (e) { toast(errorText(e), { kind: 'error' }); }
   finally { busy(btn, false); }
 }
@@ -80,18 +80,18 @@ export async function printCard(patient, btn) {
 export async function shareCard(patient, btn) {
   if (!(await hasMeds(patient)) || !(await cardReady(patient, { strict: true }))) return;
   const ok = await confirmSheet({
-    title: tr('واٹس ایپ پر بھیجیں'),
-    body: html`<p class="lead">کارڈ کی تصویر بھیجی جائے گی۔ اس میں مریض کا نام، دواؤں کے نام اور تصویریں ہیں۔</p>${note(tr('صرف اسی کو بھیجیں جس پر آپ کو بھروسہ ہو۔ ایپ خود کچھ نہیں بھیجتی۔'), 'warn')}`,
-    ok: tr('ہاں، بھیجیں'),
+    title: t('actions.sendWhatsapp'),
+    body: html`<p class="lead">${t('actions.pictureCardSentPatientsName')}</p>${note(t('actions.sendOnlySomeoneTrustApp'), 'warn')}`,
+    ok: t('common.yesSend'),
     okIcon: 'share',
-    cancel: tr('نہیں'),
+    cancel: t('common.no'),
   });
   if (!ok) return;
   busy(btn, true);
   try {
-    const r = await shareFile(await cardBlobs(patient), `dawai-card-${today()}.png`, tr('دوائی کارڈ'));
-    if (r === 'downloaded') toast(tr('تصویر فون میں محفوظ ہو گئی۔ اب واٹس ایپ کھول کر یہ تصویر بھیجیں۔'), { action: tr('واٹس ایپ کھولیں'), onAction: () => openExternal('https://wa.me/'), timeout: 12000 });
-    else if (r === 'shared') toast(tr('بھیجنے کے لیے کھل گیا۔'), { kind: 'ok' });
+    const r = await shareFile(await cardBlobs(patient), `dawai-card-${today()}.png`, t('common.dawaiCard'));
+    if (r === 'downloaded') toast(t('actions.pictureSavedPhoneNowOpen'), { action: t('actions.openWhatsapp'), onAction: () => openExternal('https://wa.me/'), timeout: 12000 });
+    else if (r === 'shared') toast(t('actions.openedSending'), { kind: 'ok' });
   } catch (e) { toast(errorText(e), { kind: 'error' }); }
   finally { busy(btn, false); }
 }
@@ -100,11 +100,11 @@ export async function shareCard(patient, btn) {
 export function listenCard(root, meds, btn) {
   if (btn.dataset.playing === '1') { stopAll(); return; }
   const rows = cardGroups(meds).flatMap((g) => g.rows).map((r) => ({ ...r, v: r.med, key: `${r.med.id}|${r.slot}` }));
-  if (!rows.length) { toast(tr('اس کارڈ پر ابھی کوئی تصدیق شدہ دوا نہیں۔'), { kind: 'error' }); return; }
+  if (!rows.length) { toast(t('common.cardNoConfirmedMedicineYet'), { kind: 'error' }); return; }
   const label = btn.querySelector('span');
   const old = label.textContent;
   btn.dataset.playing = '1';
-  label.textContent = tr('روکیں');
+  label.textContent = t('actions.stop');
   btn.setAttribute('aria-pressed', 'true');
   speakItems(rows, (it) => {
     root.querySelectorAll('.speaking').forEach((el) => el.classList.remove('speaking'));
@@ -115,6 +115,6 @@ export function listenCard(root, meds, btn) {
     btn.dataset.playing = '0';
     label.textContent = old;
     btn.setAttribute('aria-pressed', 'false');
-    if (r === 'none') toast(tr('اس فون میں اردو آواز نہیں، اور اس دوا کی ریکارڈنگ بھی نہیں۔ دوا میں جا کر اپنی آواز ریکارڈ کریں۔'), { kind: 'error', timeout: 9000 });
+    if (r === 'none') toast(t('actions.phoneNoUrduVoiceMedicine'), { kind: 'error', timeout: 9000 });
   });
 }

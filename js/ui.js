@@ -1,5 +1,5 @@
 // Shared UI pieces: toast, sheets (dialogs), hold-to-confirm, form helpers, Project Mode labels.
-import { tr, DIR, LANG, LANGUAGES, setLanguage } from './i18n.js';
+import { t, DIR, LANG, LANGUAGES, setLanguage } from './i18n.js';
 import { html, raw, esc, byId, qsa, dirOf } from './util.js';
 import { icon } from './icons.js';
 import { PRINCIPLES } from './strings.js';
@@ -76,12 +76,12 @@ export function monthField({ name, label, value = '', hint = '' }) {
   if (y && !years.includes(y)) years.unshift(y);
   return html`<fieldset class="field month-field" data-month-field><legend class="field-label">${label}</legend>
     <input type="hidden" name="${name}" value="${y ? `${y}-${m}` : ''}">
-    <span class="month-row"><select data-part="m" aria-label="مہینہ"><option value="">مہینہ</option>${MONTHS.map((mn, i) => { const v = String(i + 1).padStart(2, '0'); return html`<option value="${v}" ${v === m ? raw('selected') : ''}>${v} — ${mn}</option>`; })}</select>
-    <select data-part="y" aria-label="سال"><option value="">سال</option>${years.map((v) => html`<option value="${v}" ${v === y ? raw('selected') : ''}>${v}</option>`)}</select></span>
+    <span class="month-row"><select data-part="m" aria-label="${t('ui.month')}"><option value="">${t('ui.month')}</option>${MONTHS.map((mn, i) => { const v = String(i + 1).padStart(2, '0'); return html`<option value="${v}" ${v === m ? raw('selected') : ''}>${v} — ${mn}</option>`; })}</select>
+    <select data-part="y" aria-label="${t('ui.year')}"><option value="">${t('ui.year')}</option>${years.map((v) => html`<option value="${v}" ${v === y ? raw('selected') : ''}>${v}</option>`)}</select></span>
     ${hint ? html`<span class="hint">${hint}</span>` : ''}</fieldset>`;
 }
 /** Message when only a month or only a year was chosen, otherwise ''. */
-export const monthProblem = (root) => (root.querySelector('[data-month-field][data-partial="1"]') ? tr('میعاد کے لیے مہینہ اور سال دونوں چنیں، یا دونوں خالی چھوڑیں۔') : '');
+export const monthProblem = (root) => (root.querySelector('[data-month-field][data-partial="1"]') ? t('ui.expiryChooseBothMonthYear') : '');
 document.addEventListener('input', (e) => {
   if (e.target.type === 'date') dateHints(e.target.parentElement);
   if (e.target.dataset?.typed === '') typedDir(e.target);
@@ -134,7 +134,7 @@ export function openSheet({ title = '', body = '', actions = [], dismissible = t
       <div class="sheet ${cls}" role="dialog" aria-modal="true" aria-labelledby="sheet-title-${stack.length}" tabindex="-1">
         <div class="sheet-head">
           <h2 id="sheet-title-${stack.length}" class="sheet-title">${title}</h2>
-          ${dismissible ? html`<button type="button" class="icon-btn" data-close aria-label="بند کریں">${icon('close')}</button>` : ''}
+          ${dismissible ? html`<button type="button" class="icon-btn" data-close aria-label="${t('ui.close')}">${icon('close')}</button>` : ''}
         </div>
         <div class="sheet-body">${body}</div>
         ${actions.length ? html`<div class="sheet-actions">${actions.map((a, i) => html`<button type="button" class="btn ${a.kind ? 'btn-' + a.kind : i === 0 ? 'btn-primary' : 'btn-secondary'} ${a.cls || ''}" data-value="${i}">${a.icon ? icon(a.icon) : ''}<span>${a.label}</span></button>`)}</div>` : ''}
@@ -186,9 +186,9 @@ function trapFocus(container, e) {
 export function closeAllSheets() { while (stack.length) stack[stack.length - 1].close(undefined, true); }
 
 /** The word that has to be typed before everything is deleted, in the chosen language. */
-export const isDeleteWord = (v) => v.trim().toLowerCase() === tr('مٹائیں').toLowerCase();
+export const isDeleteWord = (v) => v.trim().toLowerCase() === t('common.delete').toLowerCase();
 
-export async function confirmSheet({ title, text = '', body = '', ok = tr('ہاں'), cancel = tr('نہیں'), danger = false, okIcon = '' }) {
+export async function confirmSheet({ title, text = '', body = '', ok = t('photo.yes'), cancel = t('common.no'), danger = false, okIcon = '' }) {
   const v = await openSheet({
     title,
     body: body || html`<p class="lead">${text}</p>`,
@@ -202,19 +202,19 @@ export async function confirmSheet({ title, text = '', body = '', ok = tr('ہا�
 
 // ---------- language of the screens ----------
 /** The three languages side by side. Every name is written in its own script, so it is found without reading the current one. */
-export const languageSeg = () => html`<div class="seg lang-seg" role="group" aria-label="زبان">${LANGUAGES.map((l) => html`<button type="button" class="seg-btn" data-lang-set="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.label}</button>`)}</div>`;
+export const languageSeg = () => html`<div class="seg lang-seg" role="group" aria-label="${t('common.language')}">${LANGUAGES.map((l) => html`<button type="button" class="seg-btn" data-lang-set="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.label}</button>`)}</div>`;
 export async function chooseLanguage() {
   const key = await openSheet({
-    title: tr('زبان چنیں'),
+    title: t('ui.chooseLanguage'),
     body: html`<div class="stack">${LANGUAGES.map((l) => html`<button type="button" class="btn ${l.key === LANG ? 'btn-primary' : 'btn-secondary'} btn-xl btn-wide" data-pick="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.key === LANG ? icon('tick') : ''}<span>${l.label}</span></button>`)}
-      ${note(tr('آواز ہر زبان میں اردو ہی رہے گی۔ جو نام اور ہدایت آپ نے خود لکھی ہے، وہ ویسی ہی رہے گی۔'))}</div>`,
+      ${note(t('common.voiceStaysUrduEveryLanguage'))}</div>`,
     onMount: (root, close) => on(root, 'click', '[data-pick]', (e, el) => close(el.dataset.pick)),
   });
   if (key) setLanguage(key);
 }
 
 /** Simple form sheet: fields = [{name,label,type,value,required,attrs}] → values object or null. */
-export function formSheet({ title, intro = '', fields, ok = tr('محفوظ کریں'), okIcon = 'tick', danger = false, validate = null }) {
+export function formSheet({ title, intro = '', fields, ok = t('common.save'), okIcon = 'tick', danger = false, validate = null }) {
   return openSheet({
     title,
     body: html`<form class="stack" novalidate data-sheet-form>
@@ -229,7 +229,7 @@ export function formSheet({ title, intro = '', fields, ok = tr('محفوظ کر�
         e.preventDefault();
         const values = Object.fromEntries(fields.map((f) => [f.name, f.type === 'checkbox' ? form.elements[f.name].checked : form.elements[f.name].value.trim()]));
         const missing = fields.find((f) => f.required && !values[f.name]);
-        const err = missing ? tr`«${missing.label.replace(/[؟?]\s*$/, '')}» لکھنا ضروری ہے۔` : monthProblem(form) || validate?.(values);
+        const err = missing ? t('ui.mustFilled', { x: missing.label.replace(/[؟?]\s*$/, '') }) : monthProblem(form) || validate?.(values);
         if (err) { const p = form.querySelector('[data-form-err]'); p.textContent = err; p.hidden = false; return; }
         close(values);
       });

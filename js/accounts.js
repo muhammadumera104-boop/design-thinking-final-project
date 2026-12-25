@@ -1,14 +1,14 @@
 // Demo accounts requested by the team. This login runs only in the browser:
 // emails and salted SHA-256 hashes are public in this file, so it is NOT security.
 // It only decides which part of the app opens on this phone.
-import { tr } from './i18n.js';
+import { t, stored } from './i18n.js';
 
 export const ROLE_INFO = {
-  helper: { get label() { return tr('گھر والے / مددگار'); }, get short() { return tr('مددگار'); }, icon: 'family', home: '#/home', get note() { return tr('کارڈ بنائیں اور دوا کا حساب رکھیں'); } },
-  patient: { get label() { return tr('مریض'); }, get short() { return tr('مریض'); }, icon: 'user', home: '#/patient', get note() { return tr('صرف اپنی دوا دیکھیں اور سنیں'); } },
-  doctor: { get label() { return tr('ڈاکٹر'); }, get short() { return tr('ڈاکٹر'); }, icon: 'stethoscope', home: '#/doctor', get note() { return tr('رپورٹ دیکھیں (تبدیلی نہیں)'); } },
-  pharmacist: { get label() { return tr('فارماسسٹ'); }, get short() { return tr('فارماسسٹ'); }, icon: 'box', home: '#/pharmacist', get note() { return tr('اسٹاک اور میعاد دیکھیں (تبدیلی نہیں)'); } },
-  admin: { get label() { return tr('ایڈمن'); }, get short() { return tr('ایڈمن'); }, icon: 'shield', home: '#/home', get note() { return tr('سب کچھ، اور ٹیم کی سیٹنگ'); } },
+  helper: { get label() { return t('account.familyHelper'); }, get short() { return t('account.helper'); }, icon: 'family', home: '#/home', get note() { return t('account.makeCardsKeepMedicineRecord'); } },
+  patient: { get label() { return t('common.patient'); }, get short() { return t('common.patient'); }, icon: 'user', home: '#/patient', get note() { return t('account.onlySeeHearTheirOwn'); } },
+  doctor: { get label() { return t('common.doctor'); }, get short() { return t('common.doctor'); }, icon: 'stethoscope', home: '#/doctor', get note() { return t('account.seeReportNoChanges'); } },
+  pharmacist: { get label() { return t('common.pharmacist'); }, get short() { return t('common.pharmacist'); }, icon: 'box', home: '#/pharmacist', get note() { return t('account.seeStockExpiryNoChanges'); } },
+  admin: { get label() { return t('common.admin'); }, get short() { return t('common.admin'); }, icon: 'shield', home: '#/home', get note() { return t('account.everythingTeamSettings'); } },
 };
 export const ROLE_ORDER = ['helper', 'patient', 'doctor', 'pharmacist', 'admin'];
 
@@ -37,7 +37,7 @@ export const ACCOUNTS = [
 ];
 
 /** An account's own name is saved in Urdu with every record and shown in the chosen language. A typed name is never changed. */
-export const personName = (n) => (ACCOUNTS.some((a) => a.name === n) ? n.replace(/^(\D+?)( \d+)?$/, (_, who, no = '') => tr(who) + no) : n);
+export const personName = (n) => (ACCOUNTS.some((a) => a.name === n) ? n.replace(/^(\D+?)( \d+)?$/, (_, who, no = '') => stored(who) + no) : n);
 
 const SALT = 'dawai-card';
 

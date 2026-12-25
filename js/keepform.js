@@ -1,4 +1,5 @@
 // Keeps what was typed in a page form if the person leaves before saving (a phone call, the back button, a closed browser).
+import { t } from './i18n.js';
 import { html, debounce } from './util.js';
 import { icon } from './icons.js';
 import { getDraft, saveDraft, clearDraft } from './model.js';
@@ -41,8 +42,8 @@ export function keepForm(form, key, { extra = () => null, onExtra = () => {} } =
     form.dispatchEvent(new Event('change', { bubbles: true }));
     prepareFields(form);
     if (Date.now() - d.at < 5000) return; // the same screen was only redrawn
-    form.insertAdjacentHTML('afterbegin', String(html`<div class="note kept" role="status">${icon('undo')}<span>آپ کا پہلے لکھا ہوا واپس آ گیا ہے۔ یہ ابھی محفوظ نہیں ہوا۔</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-keep-clear>${icon('close')}<span>خالی کریں</span></button></div>`));
+    form.insertAdjacentHTML('afterbegin', String(html`<div class="note kept" role="status">${icon('undo')}<span>${t('common.whatTypedEarlierBackNot')}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-keep-clear>${icon('close')}<span>${t('common.clear')}</span></button></div>`));
     form.querySelector('[data-keep-clear]').addEventListener('click', () => {
       later.cancel();
       dirty = false;

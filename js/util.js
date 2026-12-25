@@ -1,26 +1,20 @@
 // Small helpers shared by every module. No dependencies.
-import { tr, isEnglish, iso, markupPieces, fill } from './i18n.js';
+import { t, isEnglish, iso, stored, plainSlots } from './i18n.js';
 
 // ---------- Safe HTML templating ----------
 // html`` escapes every interpolated value unless it is wrapped in raw(). Its own words are shown in the chosen language.
-export class Raw {
-  constructor(s) { this.s = s; }
-  toString() { return this.s; }
-}
-export const raw = (s) => new Raw(s == null ? '' : String(s));
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
-export const esc = (s) => String(s).replace(/[&<>"'`]/g, (c) => ESC[c]);
+export { Raw, raw, esc } from './raw.js';
+import { Raw, raw, esc } from './raw.js';
 function fmt(v, mark) {
   if (v == null || v === false || v === true) return '';
   if (v instanceof Raw) return v.s;
   if (Array.isArray(v)) return v.map((x) => fmt(x, mark)).join('');
-  return esc(mark ? mark(v) : v);
+  return esc(mark ? iso(v) : v);
 }
 export function html(strings, ...vals) {
-  const translated = markupPieces(strings);
-  if (translated) return new Raw(fill(translated, vals, (v, asIs) => fmt(v, asIs ? null : iso)));
+  const plain = plainSlots(strings);
   let out = strings[0];
-  for (let i = 0; i < vals.length; i++) out += fmt(vals[i]) + strings[i + 1];
+  for (let i = 0; i < vals.length; i++) out += fmt(vals[i], !plain[i]) + strings[i + 1];
   return new Raw(out);
 }
 export const attr = (name, value) => (value == null || value === false ? '' : raw(` ${name}="${esc(value === true ? '' : value)}"`));
@@ -106,35 +100,35 @@ export function fmtAmount(n) {
 /** Urdu words for an amount, used for speech and the "یعنی" preview. */
 const MASC = new Set(['capsule', 'ml', 'puff', 'piece']);
 export function amountWords(n, unit = '') {
-  if (n === 0.5 && MASC.has(unit)) return tr('آدھا');
-  const map = { 0.25: tr('چوتھائی'), 0.5: tr('آدھی'), 0.75: tr('پون'), 1: tr('ایک'), 1.5: tr('ڈیڑھ'), 2: tr('دو'), 2.5: tr('ڈھائی'), 3: tr('تین'), 4: tr('چار'), 5: tr('پانچ'), 6: tr('چھ'), 7: tr('سات'), 8: tr('آٹھ'), 9: tr('نو'), 10: tr('دس'), 12: tr('بارہ'), 15: tr('پندرہ'), 20: tr('بیس') };
+  if (n === 0.5 && MASC.has(unit)) return t('med.half');
+  const map = { 0.25: t('med.quarter'), 0.5: t('med.half2'), 0.75: t('med.threeQuarters'), 1: t('med.one'), 1.5: t('med.oneHalf'), 2: t('med.two'), 2.5: t('med.twoHalf'), 3: t('med.three'), 4: t('med.four'), 5: t('med.five'), 6: t('med.six'), 7: t('med.seven'), 8: t('med.eight'), 9: t('med.nine'), 10: t('med.ten'), 12: t('med.twelve'), 15: t('med.fifteen'), 20: t('med.twenty') };
   if (map[n] != null) return map[n];
   const whole = Math.floor(n), frac = round2(n - whole);
   const w = (x) => map[x] ?? String(x);
-  if (frac === 0.5 && whole >= 3) return tr`ساڑھے ${w(whole)}`;
-  if (frac === 0.25 && whole >= 1) return tr`سوا ${w(whole)}`;
-  if (frac === 0.75 && whole >= 1) return isEnglish() ? `${w(whole)} and three quarters` : tr`پونے ${w(whole + 1)}`;
+  if (frac === 0.5 && whole >= 3) return t('med.half3', { whole: w(whole) });
+  if (frac === 0.25 && whole >= 1) return t('med.quarter2', { whole: w(whole) });
+  if (frac === 0.75 && whole >= 1) return isEnglish() ? `${w(whole)} and three quarters` : t('med.threeQuarters2', { x: w(whole + 1) });
   return fmtAmount(n);
 }
 
 // ---------- Medicine vocabulary ----------
 export const TYPES = [
-  { key: 'tablet', get label() { return tr('گولی'); }, icon: 'tablet', unit: 'tablet' },
-  { key: 'capsule', get label() { return tr('کیپسول'); }, icon: 'capsule', unit: 'capsule' },
-  { key: 'syrup', get label() { return tr('شربت'); }, icon: 'syrup', unit: 'ml' },
-  { key: 'drops', get label() { return tr('قطرے'); }, icon: 'drops', unit: 'drops' },
-  { key: 'inhaler', get label() { return tr('انہیلر'); }, icon: 'inhaler', unit: 'puff' },
-  { key: 'ointment', get label() { return tr('مرہم'); }, icon: 'ointment', unit: 'manual' },
-  { key: 'injection', get label() { return tr('انجیکشن'); }, icon: 'injection', unit: 'manual' },
+  { key: 'tablet', get label() { return t('med.tablet'); }, icon: 'tablet', unit: 'tablet' },
+  { key: 'capsule', get label() { return t('med.capsule'); }, icon: 'capsule', unit: 'capsule' },
+  { key: 'syrup', get label() { return t('med.syrup'); }, icon: 'syrup', unit: 'ml' },
+  { key: 'drops', get label() { return t('med.drops'); }, icon: 'drops', unit: 'drops' },
+  { key: 'inhaler', get label() { return t('med.inhaler'); }, icon: 'inhaler', unit: 'puff' },
+  { key: 'ointment', get label() { return t('med.ointment'); }, icon: 'ointment', unit: 'manual' },
+  { key: 'injection', get label() { return t('med.injection'); }, icon: 'injection', unit: 'manual' },
 ];
 export const TYPE = Object.fromEntries(TYPES.map((t) => [t.key, t]));
 export const UNITS = {
-  tablet: { get one() { return tr('گولی', 'one'); }, get many() { return tr('گولیاں', 'many'); } },
-  capsule: { get one() { return tr('کیپسول', 'one'); }, get many() { return tr('کیپسول', 'many'); } },
-  ml: { get one() { return tr('ملی لیٹر', 'one'); }, get many() { return tr('ملی لیٹر', 'many'); } },
-  drops: { get one() { return tr('قطرہ', 'one'); }, get many() { return tr('قطرے', 'many'); } },
-  puff: { get one() { return tr('پف', 'one'); }, get many() { return tr('پف', 'many'); } },
-  piece: { get one() { return tr('عدد', 'one'); }, get many() { return tr('عدد', 'many'); } },
+  tablet: { get one() { return t('unit.tablet.one'); }, get many() { return t('unit.tablet.many'); } },
+  capsule: { get one() { return t('unit.capsule.one'); }, get many() { return t('unit.capsule.many'); } },
+  ml: { get one() { return t('unit.ml.one'); }, get many() { return t('unit.ml.many'); } },
+  drops: { get one() { return t('unit.drops.one'); }, get many() { return t('unit.drops.many'); } },
+  puff: { get one() { return t('unit.puff.one'); }, get many() { return t('unit.puff.many'); } },
+  piece: { get one() { return t('unit.piece.one'); }, get many() { return t('unit.piece.many'); } },
 };
 /** Units the helper can pick for a dose of each type. 'manual' = written instruction. */
 export const DOSE_UNITS = {
@@ -144,31 +138,33 @@ export const countableUnit = (u) => !!UNITS[u];
 /** English: ½ tablet, 1 tablet, 1½ tablets, 0 tablets. Urdu counts in the plural from two. */
 export const unitWord = (unit, n) => (UNITS[unit] ? ((isEnglish() ? n > 1 || n === 0 : n >= 2) ? UNITS[unit].many : UNITS[unit].one) : '');
 /** "کتنی گولیاں", "کتنے کیپسول": the question word follows the unit's gender. */
-export const howMany = (unit) => `${unit === 'tablet' ? tr('کتنی') : tr('کتنے')} ${unitWord(unit, 2) || tr('عدد', 'many')}`;
+export const howMany = (unit) => `${unit === 'tablet' ? t('med.howMany') : t('med.howMany2')} ${unitWord(unit, 2) || t('unit.piece.many')}`;
 /** "1 دوا", "3 دوائیں"; before کا/کی/کو pass true for "3 دواؤں". */
-export const medCount = (n, oblique = false) => (n === 1 ? tr`${n} دوا` : oblique ? tr`${n} دواؤں` : tr`${n} دوائیں`);
+export const medCount = (n, oblique = false) => (n === 1 ? t('med.medicine', { n }) : oblique ? t('med.medicines', { n }) : t('med.medicines2', { n }));
 export const FOOD = {
-  before: { get label() { return tr('کھانے سے پہلے'); }, icon: 'food-before', get speak() { return tr('کھانے سے پہلے لیں'); } },
-  after: { get label() { return tr('کھانے کے بعد'); }, icon: 'food-after', get speak() { return tr('کھانے کے بعد لیں'); } },
-  none: { get label() { return tr('کوئی خاص شرط نہیں'); }, icon: 'food-none', get speak() { return tr('لیں'); } },
+  before: { get label() { return t('sign.beforeFood'); }, icon: 'food-before', get speak() { return t('med.takeBeforeFood'); } },
+  after: { get label() { return t('sign.afterFood'); }, icon: 'food-after', get speak() { return t('med.takeAfterFood'); } },
+  none: { get label() { return t('med.noSpecialCondition'); }, icon: 'food-none', get speak() { return t('med.take'); } },
 };
+/** The saved word for "other", in both lists below. */
+export const OTHER = 'دیگر';
 export const PURPOSES = ['بلڈ پریشر', 'شوگر', 'دل', 'کولیسٹرول', 'درد', 'بخار', 'معدہ', 'سانس', 'تھائیرائیڈ', 'نیند', 'وٹامن', 'جراثیم کش (اینٹی بائیوٹک)', 'جلد', 'آنکھ', 'دیگر'];
 export const STORAGE = ['عام درجۂ حرارت پر', 'فریج میں', 'دھوپ اور نمی سے دور', 'دیگر'];
 /** These two lists are saved in Urdu and only shown in the chosen language. "دیگر" shows what the helper wrote. */
-export const chosenText = (v, other) => (v === 'دیگر' ? iso(other) : tr(v || ''));
-export const LANGS = { get ur() { return tr('اردو'); }, get pa() { return tr('پنجابی'); }, get ps() { return tr('پشتو'); }, get sd() { return tr('سندھی'); }, get bal() { return tr('بلوچی'); }, get skr() { return tr('سرائیکی'); } };
+export const chosenText = (v, other) => (v === 'دیگر' ? iso(other) : stored(v));
+export const LANGS = { get ur() { return t('med.language.ur'); }, get pa() { return t('med.language.pa'); }, get ps() { return t('med.language.ps'); }, get sd() { return t('med.language.sd'); }, get bal() { return t('med.language.bal'); }, get skr() { return t('med.language.skr'); } };
 export const REASONS = {
-  get forgot() { return tr('بھول گئے'); },
-  get refused() { return tr('مریض نے منع کیا'); },
-  get unwell() { return tr('طبیعت خراب تھی'); },
-  get out() { return tr('دوا ختم تھی'); },
-  get other() { return tr('کوئی اور وجہ'); },
+  get forgot() { return t('med.reason.forgot'); },
+  get refused() { return t('med.reason.refused'); },
+  get unwell() { return t('med.reason.unwell'); },
+  get out() { return t('med.reason.out'); },
+  get other() { return t('med.reason.other'); },
 };
 
 /** "½ گولی" / "5 ملی لیٹر" / helper's manual text. */
 /** A dose that cannot be read (damaged data) is said openly. An empty space on a card would look like "nothing to note". */
 const readable = (d) => countableUnit(d.unit) && validAmount(d.amount);
-const written = (d) => iso(d.text) || (d.on || d.unit ? tr('مقدار درج نہیں') : '');
+const written = (d) => iso(d.text) || (d.on || d.unit ? t('med.amountNotWritten') : '');
 export function doseText(d) {
   if (!d) return '';
   return readable(d) ? `${fmtAmount(d.amount)} ${unitWord(d.unit, d.amount)}` : written(d);
@@ -200,7 +196,7 @@ export function alikeNames(a, b) {
   return short.every((w, i) => w === long[i]);
 }
 export const isLatin = (s) => /[A-Za-z]/.test(s || '') && !/[\u0600-\u06ff]/.test(s || '');
-export const initial = (s) => (String(s || '').trim()[0] || tr('؟'));
+export const initial = (s) => (String(s || '').trim()[0] || t('common.text2'));
 
 // ---------- Base64 ----------
 export function bytesToB64(bytes) {

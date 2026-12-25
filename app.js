@@ -1,5 +1,5 @@
 // Dawai Card — entry point: boot, routing, top bar, bottom navigation, service worker.
-import { tr, setLanguage } from './js/i18n.js';
+import { t, setLanguage } from './js/i18n.js';
 import { openDB } from './js/db.js';
 import { loadSettings, setting, setSetting, getSession, role, isHelper, patientMode } from './js/state.js';
 import { html, byId } from './js/util.js';
@@ -103,8 +103,8 @@ async function route({ keepScroll = false } = {}) {
   if (!session && !(m && m.roles === 'public')) { if (path !== 'login') go('#/login', { replace: true }); return; }
   if (!path) { go(homeFor(role()), { replace: true }); return; }
   if (session && path === 'login') { go(homeFor(role()), { replace: true }); return; }
-  if (!m) { render({ title: tr('صفحہ نہیں ملا'), help: 'notFound', html: html`<section class="page"><div class="empty">${icon('help')}<p>یہ صفحہ نہیں ملا۔</p><a class="btn btn-primary" href="${homeFor(role())}">${icon('home')}<span>پہلے صفحے پر جائیں</span></a></div></section>` }, path); return; }
-  if (m.roles !== 'public' && !m.roles.includes(role())) { toast(tr('یہ صفحہ آپ کے کردار کے لیے نہیں ہے۔'), { kind: 'error' }); go(homeFor(role()), { replace: true }); return; }
+  if (!m) { render({ title: t('app.pageNotFound'), help: 'notFound', html: html`<section class="page"><div class="empty">${icon('help')}<p>${t('app.pageNotFound2')}</p><a class="btn btn-primary" href="${homeFor(role())}">${icon('home')}<span>${t('app.goFirstPage')}</span></a></div></section>` }, path); return; }
+  if (m.roles !== 'public' && !m.roles.includes(role())) { toast(t('app.pageNotRole'), { kind: 'error' }); go(homeFor(role()), { replace: true }); return; }
 
   closeAllSheets();
   let view;
@@ -113,7 +113,7 @@ async function route({ keepScroll = false } = {}) {
     view = await mod[m.exp]({ params: m.params, query, path });
   } catch (e) {
     console.error(e);
-    view = { title: tr('مسئلہ'), html: html`<section class="page"><div class="empty">${icon('warning')}<p>${errorText(e)}</p><button class="btn btn-primary" type="button" data-reload>${icon('refresh')}<span>دوبارہ کوشش کریں</span></button></div></section>`, mount: (root) => { root.querySelector('[data-reload]').onclick = () => route(); } };
+    view = { title: t('common.problem'), html: html`<section class="page"><div class="empty">${icon('warning')}<p>${errorText(e)}</p><button class="btn btn-primary" type="button" data-reload>${icon('refresh')}<span>${t('app.tryAgain')}</span></button></div></section>`, mount: (root) => { root.querySelector('[data-reload]').onclick = () => route(); } };
   }
   if (seq !== renderSeq) return;
   if (view?.redirect) { go(view.redirect, { replace: true }); return; }
@@ -129,7 +129,7 @@ function render(view, path, keepScroll = false) {
   const prev = current?.path;
   current = { view, path };
   if (prev && prev !== path) lastPath = prev;
-  document.title = view.title && view.title !== APP_NAME ? tr`${view.title} — دوائی کارڈ` : tr('دوائی کارڈ');
+  document.title = view.title && view.title !== APP_NAME ? t('app.dawaiCard', { title: view.title }) : t('common.dawaiCard');
   const chrome = view.chrome ?? 'full';
   document.body.classList.toggle('patient-mode', chrome === 'none');
   const top = byId('topbar');
@@ -137,11 +137,11 @@ function render(view, path, keepScroll = false) {
     top.hidden = false;
     top.innerHTML = String(html`
       <div class="topbar-in">
-        ${view.back ? html`<button type="button" class="icon-btn" data-back aria-label="واپس">${icon('back')}</button>` : html`<a class="icon-btn brand-btn" href="${homeFor(role())}" aria-label="پہلا صفحہ">${icon('logo')}</a>`}
-        <span class="topbar-title" title="${view.title || ''}">${view.title || tr('دوائی کارڈ')}</span>
+        ${view.back ? html`<button type="button" class="icon-btn" data-back aria-label="${t('common.back')}">${icon('back')}</button>` : html`<a class="icon-btn brand-btn" href="${homeFor(role())}" aria-label="${t('app.firstPage')}">${icon('logo')}</a>`}
+        <span class="topbar-title" title="${view.title || ''}">${view.title || t('common.dawaiCard')}</span>
         <div class="top-tools" data-pm="7">
-          <button type="button" class="lang-btn" data-lang aria-label="زبان بدلیں">${icon('globe')}<span>زبان</span></button>
-          ${view.help ? html`<button type="button" class="help-btn" data-help aria-label="یہ صفحہ کیا ہے؟ سنیں">${icon('speaker')}<span>یہ صفحہ؟</span></button>` : ''}
+          <button type="button" class="lang-btn" data-lang aria-label="${t('app.changeLanguage')}">${icon('globe')}<span>${t('common.language')}</span></button>
+          ${view.help ? html`<button type="button" class="help-btn" data-help aria-label="${t('app.whatPageListen')}">${icon('speaker')}<span>${t('app.page')}</span></button>` : ''}
         </div>
       </div>`);
     top.querySelector('[data-back]')?.addEventListener('click', () => {
@@ -161,7 +161,7 @@ function render(view, path, keepScroll = false) {
   if (showNav) {
     const active = view.nav || '';
     const item = (key, href, label, ic, big = false) => html`<a href="${href}" class="nav-item ${big ? 'nav-big' : ''} ${active === key ? 'active' : ''}" ${active === key ? html`aria-current="page"` : ''}>${icon(ic)}<span>${label}</span></a>`;
-    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1">${item('cards', '#/cards', tr('میرے کارڈ'), 'cards')}${item('create', '#/create/1', tr('کارڈ بنائیں'), 'plus', true)}${item('more', '#/more', tr('اور سہولتیں'), 'grid')}</div>`);
+    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1">${item('cards', '#/cards', t('common.myCards'), 'cards')}${item('create', '#/create/1', t('common.makeCard'), 'plus', true)}${item('more', '#/more', t('common.moreTools'), 'grid')}</div>`);
     navSize.disconnect();
     navSize.observe(nav.firstElementChild);
   }
@@ -193,15 +193,15 @@ const navSize = new ResizeObserver(([e]) => document.documentElement.style.setPr
 async function showHelp(key) {
   const k = SCREEN[key] ? key : 'home';
   await openSheet({
-    title: tr('یہ صفحہ کیا ہے؟'),
+    title: t('app.whatPage'),
     body: html`<div class="stack">
       <p class="lead">${SCREEN[k]}</p>
-      <button type="button" class="btn btn-primary btn-wide" data-say="page">${icon('speaker')}<span>دوبارہ سنیں</span></button>
-      <p class="note info" data-novoice role="status" hidden>${icon('speaker')}<span>اس فون میں اردو آواز موجود نہیں۔ لکھا ہوا پڑھ لیں۔</span></p>
-      <details><summary>${icon('eye')}<span>نشانوں کا مطلب</span></summary>
+      <button type="button" class="btn btn-primary btn-wide" data-say="page">${icon('speaker')}<span>${t('app.listenAgain')}</span></button>
+      <p class="note info" data-novoice role="status" hidden>${icon('speaker')}<span>${t('app.phoneNoUrduVoicePlease')}</span></p>
+      <details><summary>${icon('eye')}<span>${t('app.whatSignsMean')}</span></summary>
         <ul class="list sign-list">${ICON_GUIDE.map((g, i) => html`<li><button type="button" class="list-row sign" data-say="${i}">${icon(g.icon)}<span class="lc-main"><strong>${g.label}</strong><span class="lc-sub">${g.text}</span></span>${icon('speaker')}</button></li>`)}</ul></details>
     </div>`,
-    actions: [{ label: tr('ٹھیک ہے'), value: 'ok', kind: 'secondary' }],
+    actions: [{ label: t('common.ok'), value: 'ok', kind: 'secondary' }],
     onMount: (root) => {
       const say = async (id) => {
         const g = ICON_GUIDE[id];
@@ -233,7 +233,7 @@ function checkClock() {
   if (d !== lastDay) { lastDay = d; if (!sheetOpen()) route({ keepScroll: true }); }
   const tz = tzName();
   const known = setting('lastTz', '');
-  if (tz && known && tz !== known) toast(tr('فون کا ٹائم زون بدل گیا ہے۔ اوقات اب فون کے نئے وقت کے مطابق ہیں۔'), { timeout: 8000 });
+  if (tz && known && tz !== known) toast(t('app.phonesTimeZoneChangedTimes'), { timeout: 8000 });
   if (tz && tz !== known) setSetting('lastTz', tz);
 }
 
@@ -247,7 +247,7 @@ function offerUpdate() {
   if (!updateReady || !rendered || !calm || patientMode().active || sheetOpen() || region.firstElementChild || Date.now() - offeredAt < 600000) return;
   offeredAt = Date.now();
   const w = updateReady;
-  toast(tr('ایپ کا نیا ورژن تیار ہے۔'), { action: tr('تازہ کریں'), onAction: () => w.postMessage('skipWaiting'), timeout: 20000 });
+  toast(t('app.newVersionAppReady'), { action: t('app.refresh'), onAction: () => w.postMessage('skipWaiting'), timeout: 20000 });
   region.firstElementChild.dataset.update = '1';
 }
 function registerSW() {
@@ -288,7 +288,7 @@ async function boot() {
   window.addEventListener('hashchange', () => route());
   window.addEventListener('app-refresh', () => route({ keepScroll: true }));
   window.addEventListener('app-prefs', applyPrefs);
-  window.addEventListener('db-versionchange', () => toast(tr('ایپ کسی اور ٹیب میں نئے ورژن کے ساتھ کھلی ہے۔ یہ صفحہ تازہ کریں۔'), { timeout: 15000 }));
+  window.addEventListener('db-versionchange', () => toast(t('app.appOpenAnotherTabNew'), { timeout: 15000 }));
   window.addEventListener('unhandledrejection', (e) => {
     const code = e.reason?.code;
     if (code) { toast(errorText(e.reason), { kind: 'error', timeout: 7000 }); e.preventDefault(); }

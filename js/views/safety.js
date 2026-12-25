@@ -1,5 +1,5 @@
 // Expiry, stock ledger with refill message, barcode scanning (GS1) and official verification sources.
-import { tr, iso } from '../i18n.js';
+import { t, rich, iso } from '../i18n.js';
 import { personName } from '../accounts.js';
 import { html, unitWord, howMany, fmtAmount, parseAmount, validAmount, TYPE, AppError, bdi } from '../util.js';
 import { icon } from '../icons.js';
@@ -11,7 +11,7 @@ import { toast, note, safety, on, confirmSheet, formSheet, openSheet, openExtern
 import { photoMap, medPhoto, stockPhrase, noCards, noMeds } from './parts.js';
 
 const homeOf = () => ({ doctor: '#/doctor', pharmacist: '#/pharmacist' }[role()] || '#/more');
-const unitLabel = (u, n = 2) => unitWord(u, n) || tr('عدد');
+const unitLabel = (u, n = 2) => unitWord(u, n) || t('stock.pieces');
 
 // ---------------- expiry (all patients) ----------------
 export async function expiry() {
@@ -29,20 +29,20 @@ export async function expiry() {
   const photos = await photoMap(rows.map((r) => r.m));
   const expired = rows.filter((r) => r.e?.expired).length;
   return {
-    title: tr('میعاد'),
+    title: t('common.expiry'),
     help: 'expiry',
     nav: 'more',
     back: homeOf(),
     html: html`<section class="page">
-      <h1>دواؤں کی میعاد</h1>
-      ${expired ? html`<p class="note danger" role="alert">${icon('warning')}<span>${expired} ${expired === 1 ? tr('ڈبی') : tr('ڈبیوں')} کی میعاد ختم ہو چکی ہے۔ ${SAFETY.askPharmacist}</span></p>` : ''}
+      <h1>${t('stock.expiryMedicines')}</h1>
+      ${expired ? html`<p class="note danger" role="alert">${icon('warning')}<span>${t('stock.boxExpired', { expired, x: expired === 1 ? t('common.box') : t('stock.boxes'), x2: SAFETY.askPharmacist })}</span></p>` : ''}
       ${rows.length ? html`<ul class="list">${rows.map(({ p, m, pkg, e }) => html`<li class="list-row exp-row ${e?.expired ? 'is-expired' : e?.soon ? 'is-soon' : ''}">
         ${medPhoto(m, photos[m.id], 'lc-photo')}
         <span class="lc-main"><strong>${bdi(model.medName(m))}</strong>
-          <span class="lc-sub">${bdi(p.name)}${pkg.batch ? html` · بیچ ${bdi(pkg.batch)}` : ''}</span>
-          <span class="exp-line ${e?.expired ? 'danger-text' : e?.soon ? 'warn-text' : ''}">${icon(e?.expired ? 'warning' : 'calendar')}<span>${e ? tr`میعاد: ${e.label}` : tr('میعاد درج نہیں')}${e?.expired ? ` — ${SAFETY.expired}` : e?.soon ? tr` — ${e.days} دن باقی` : ''}</span></span></span>
-      </li>`)}</ul>` : !patients.length ? noCards() : empty(tr('ابھی کسی ڈبی کی میعاد درج نہیں۔ اسٹاک کے صفحے پر نئی ڈبی لکھیں۔'), patients.map((p) => html`<a class="btn btn-secondary" href="#/stock/${p.id}">${icon('box')}<span>اسٹاک — ${bdi(p.name)}</span></a>`))}
-      ${safety(tr('میعاد ختم ہونے کے بعد دوا لینی ہے یا نہیں، یہ ایپ نہیں بتاتی۔ ') + SAFETY.askPharmacist)}
+          <span class="lc-sub">${bdi(p.name)}${pkg.batch ? html` ${t('common.batch', { batch: bdi(pkg.batch) })}` : ''}</span>
+          <span class="exp-line ${e?.expired ? 'danger-text' : e?.soon ? 'warn-text' : ''}">${icon(e?.expired ? 'warning' : 'calendar')}<span>${e ? t('stock.expiry', { x: e.label }) : t('stock.expiryNotRecorded')}${e?.expired ? ` — ${SAFETY.expired}` : e?.soon ? ` ${t('stock.dayLeft', { days: e.days })}` : ''}</span></span></span>
+      </li>`)}</ul>` : !patients.length ? noCards() : empty(t('stock.noExpiryRecordedAnyBox'), patients.map((p) => html`<a class="btn btn-secondary" href="#/stock/${p.id}">${icon('box')}<span>${t('stock.stock', { name: bdi(p.name) })}</span></a>`))}
+      ${safety(t('stock.appNotSayWhetherMedicine') + ' ' + SAFETY.askPharmacist)}
     </section>`,
   };
 }
@@ -51,25 +51,25 @@ export async function expiry() {
 async function packageSheet(m, preset = {}) {
   const unit = model.PKG_UNIT[m.type] || 'piece';
   const v = await formSheet({
-    title: tr`نئی ڈبی — ${model.medName(m)}`,
-    intro: tr('ڈبی پر جو لکھا ہے وہی لکھیں۔'),
+    title: t('stock.newBox', { name: model.medName(m) }),
+    intro: t('stock.writeExactlyWhatBox'),
     fields: [
-      { name: 'qty', label: tr`ڈبی میں ${howMany(unit)}؟`, type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"', value: '' },
-      { name: 'expiry', label: tr('میعاد ختم ہونے کا مہینہ'), type: 'month', value: preset.expiry?.slice(0, 7) || '' },
-      { name: 'batch', label: tr('بیچ نمبر'), type: 'text', value: preset.batch || '', dir: 'ltr', attrs: 'maxlength="30"' },
+      { name: 'qty', label: t('common.box2', { howMany: howMany(unit) }), type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"', value: '' },
+      { name: 'expiry', label: t('common.monthExpiry'), type: 'month', value: preset.expiry?.slice(0, 7) || '' },
+      { name: 'batch', label: t('common.batchNumber'), type: 'text', value: preset.batch || '', dir: 'ltr', attrs: 'maxlength="30"' },
     ],
-    ok: tr('ڈبی شامل کریں'),
-    validate: (x) => (validAmount(parseAmount(x.qty)) ? null : tr('تعداد درست لکھیں، جیسے 10 یا 100۔')),
+    ok: t('stock.addBox'),
+    validate: (x) => (validAmount(parseAmount(x.qty)) ? null : t('stock.writeNumberCorrectlySuch10')),
   });
   if (!v) return false;
   await model.addPackage(m.id, { qty: parseAmount(v.qty), unit, expiry: v.expiry, batch: v.batch, gtin: preset.gtin || '' });
-  toast(tr('ڈبی کا اندراج ہو گیا۔'), { kind: 'ok' });
+  toast(t('stock.boxRecorded'), { kind: 'ok' });
   return true;
 }
 
 function refillText(m, qty, unit, si) {
-  const left = si.tracked ? tr`\nابھی باقی: ${fmtAmount(si.remaining)} ${unitLabel(si.unit, si.remaining)}` : '';
-  return tr`السلام علیکم۔ مجھے یہ دوا چاہیے:\n${model.medName(m)} (${TYPE[m.type]?.label || ''}) — ${fmtAmount(qty)} ${unitLabel(unit, qty)}${left}\nشکریہ۔`;
+  const left = si.tracked ? `\n${t('stock.stillLeft', { remaining: fmtAmount(si.remaining), unit: unitLabel(si.unit, si.remaining) })}` : '';
+  return t('stock.assalamOAlaikumINeed', { name: model.medName(m), x: TYPE[m.type]?.label || '', qty: fmtAmount(qty), unit: unitLabel(unit, qty), left });
 }
 /** The pack photo as a file, for the pharmacy message. Prescription and patient photos are never attached. */
 async function packPhoto(m) {
@@ -86,45 +86,45 @@ export async function stock({ params }) {
   const infos = {};
   for (const m of meds) infos[m.id] = await model.stockInfo(m);
   const pharm = setting('pharmacyPhone', '');
-  const typeLabel = { package: tr('نئی ڈبی'), dose: tr('خوراک'), undo: tr('واپس'), adjust: tr('درستی') };
+  const typeLabel = { package: t('stock.newBox2'), dose: t('stock.dose'), undo: t('common.back'), adjust: t('stock.correction') };
   return {
-    title: tr('اسٹاک'),
+    title: t('common.stock'),
     help: 'stock',
     nav: 'more',
     back: edit ? `#/card/${patient.id}` : homeOf(),
     html: html`<section class="page">
-      <h1>اسٹاک — ${bdi(patient.name)}</h1>
-      ${note(tr('خوراک کا اندراج ہونے پر اسٹاک خود کم ہوتا ہے، اگر ڈبی اور خوراک کی اکائی ایک جیسی ہو (جیسے گولی اور گولی)۔ باقی دواؤں کی گنتی خود درست کریں۔'))}
+      <h1>${t('stock.stock', { name: bdi(patient.name) })}</h1>
+      ${note(t('stock.whenDoseRecordedStockGoes'))}
       ${meds.length ? meds.map((m) => {
         const si = infos[m.id];
         return html`<article class="card stock-card ${si.out ? 'is-out' : si.low ? 'is-low' : ''}" data-med="${m.id}" data-pm="1,6">
           <div class="med-row flat">${medPhoto(m, photos[m.id])}<div class="med-text"><div class="med-name">${bdi(model.medName(m))}</div>
-            ${si.tracked ? html`<div class="big-num">${fmtAmount(si.remaining)} ${unitLabel(si.unit, si.remaining)} باقی</div>
-              ${si.daysLeft !== null ? html`<div class="${si.low || si.out ? 'warn-text' : ''}">${stockPhrase(si)}</div>${si.enough ? '' : html`<div class="hint">حساب: ${m.schedule.freq === 'weekdays' ? tr('اوسطاً روزانہ') : tr('روزانہ')} ${fmtAmount(si.perDay)} ${unitLabel(si.unit, si.perDay)}</div>`}` : html`<div class="hint">روزانہ خرچ کا اندازہ نہیں لگایا جا سکتا، گنتی خود درست کریں۔</div>`}`
-              : html`<div class="hint">گنتی کے لیے ڈبی کی تعداد لکھیں۔</div>`}
+            ${si.tracked ? html`<div class="big-num">${t('common.left', { remaining: fmtAmount(si.remaining), unit: unitLabel(si.unit, si.remaining) })}</div>
+              ${si.daysLeft !== null ? html`<div class="${si.low || si.out ? 'warn-text' : ''}">${stockPhrase(si)}</div>${si.enough ? '' : html`<div class="hint">${t('stock.calculation', { x: m.schedule.freq === 'weekdays' ? t('stock.dailyAverage') : t('common.everyDay'), perDay: fmtAmount(si.perDay), unit: unitLabel(si.unit, si.perDay) })}</div>`}` : html`<div class="hint">${t('stock.dailyUseCannotEstimatedCorrect')}</div>`}`
+              : html`<div class="hint">${t('stock.keepCountWriteNumberBox')}</div>`}
           </div></div>
-          ${si.tracked ? html`<dl class="kv stock-sum"><dt>کل ڈبیوں میں تھیں</dt><dd>${fmtAmount(si.added)} ${unitLabel(si.unit, si.added)}</dd>
-            <dt>درج استعمال</dt><dd>${fmtAmount(si.used)} ${unitLabel(si.unit, si.used)}</dd>
-            ${si.fixed ? html`<dt>گنتی کی درستی</dt><dd><bdi dir="ltr">${si.fixed > 0 ? '+' : '−'}${fmtAmount(Math.abs(si.fixed))}</bdi> ${unitLabel(si.unit, Math.abs(si.fixed))}</dd>` : ''}</dl>` : ''}
-          ${(m.packages || []).map((p) => { const e = expiryInfo(p.expiry); return html`<div class="pkg-line ${e?.expired ? 'danger-text' : e?.soon ? 'warn-text' : ''}">${icon('box')}<span>${p.qty > 0 ? `${fmtAmount(p.qty)} ${unitLabel(p.unit, p.qty)}` : tr('ڈبی (تعداد نہیں لکھی)')}${p.addedAt ? tr` · درج ${fmtDate(careDayOf(p.addedAt))}` : ''}${e ? tr` · میعاد ${e.label}` : ''}${e?.expired ? ` — ${SAFETY.expired}` : e?.soon ? tr(' — میعاد قریب ہے') : ''}${p.batch ? html` · بیچ <bdi dir="ltr">${p.batch}</bdi>` : ''}</span>
-            ${edit ? html`<button type="button" class="btn btn-ghost btn-sm danger" data-act="rmpkg" data-pkg="${p.id}">${icon('trash')}<span>ہٹائیں</span></button>` : ''}</div>`; })}
+          ${si.tracked ? html`<dl class="kv stock-sum"><dt>${t('stock.totalBoxes')}</dt><dd>${fmtAmount(si.added)} ${unitLabel(si.unit, si.added)}</dd>
+            <dt>${t('stock.recordedUse')}</dt><dd>${fmtAmount(si.used)} ${unitLabel(si.unit, si.used)}</dd>
+            ${si.fixed ? html`<dt>${t('stock.correctCount')}</dt><dd><bdi dir="ltr">${si.fixed > 0 ? '+' : '−'}${fmtAmount(Math.abs(si.fixed))}</bdi> ${unitLabel(si.unit, Math.abs(si.fixed))}</dd>` : ''}</dl>` : ''}
+          ${(m.packages || []).map((p) => { const e = expiryInfo(p.expiry); return html`<div class="pkg-line ${e?.expired ? 'danger-text' : e?.soon ? 'warn-text' : ''}">${icon('box')}<span>${p.qty > 0 ? `${fmtAmount(p.qty)} ${unitLabel(p.unit, p.qty)}` : t('stock.boxNumberNotWritten')}${p.addedAt ? ` ${t('stock.recorded', { date: fmtDate(careDayOf(p.addedAt)) })}` : ''}${e ? ` ${t('stock.expiry2', { x: e.label })}` : ''}${e?.expired ? ` — ${SAFETY.expired}` : e?.soon ? ' ' + t('common.expiresSoon') : ''}${p.batch ? html` ${rich('stock.batch', { batch: p.batch })}` : ''}</span>
+            ${edit ? html`<button type="button" class="btn btn-ghost btn-sm danger" data-act="rmpkg" data-pkg="${p.id}">${icon('trash')}<span>${t('common.remove')}</span></button>` : ''}</div>`; })}
           ${edit ? html`<div class="row wrap">
-            <button type="button" class="btn btn-primary" data-act="add">${icon('plus')}<span>نئی ڈبی</span></button>
-            ${si.tracked ? html`<button type="button" class="btn btn-secondary" data-act="count">${icon('edit')}<span>گنتی درست کریں</span></button>` : ''}
-            <button type="button" class="btn btn-secondary" data-act="refill">${icon('chat')}<span>دوبارہ منگوائیں</span></button>
+            <button type="button" class="btn btn-primary" data-act="add">${icon('plus')}<span>${t('stock.newBox2')}</span></button>
+            ${si.tracked ? html`<button type="button" class="btn btn-secondary" data-act="count">${icon('edit')}<span>${t('stock.correctCount2')}</span></button>` : ''}
+            <button type="button" class="btn btn-secondary" data-act="refill">${icon('chat')}<span>${t('stock.orderAgain')}</span></button>
           </div>` : ''}
-          ${si.tracked && si.ledger.length ? html`<details><summary>${icon('history')}<span>حساب کتاب</span></summary>
+          ${si.tracked && si.ledger.length ? html`<details><summary>${icon('history')}<span>${t('stock.stockHistory')}</span></summary>
             <ul class="plain ledger">${si.ledger.slice(-12).reverse().map((x) => html`<li><span>${typeLabel[x.type] || x.type}</span> <bdi dir="ltr">${x.qty > 0 ? '+' : x.qty < 0 ? '−' : ''}${fmtAmount(Math.abs(x.qty))}</bdi> ${unitLabel(x.unit, Math.abs(x.qty))} · ${fmtDate(careDayOf(x.at))}${x.by ? ` · ${iso(personName(x.by))}` : ''}${x.note ? ` · ${model.noteText(x.note)}` : ''}</li>`)}</ul></details>` : ''}
         </article>`;
       }) : noMeds(patient)}
-      ${edit ? html`<button type="button" class="btn btn-secondary btn-wide" data-act="maps">${icon('pin')}<span>قریبی فارمیسی گوگل میپس پر تلاش کریں</span></button>` : ''}
-      ${safety(tr('ایپ کسی فارمیسی کی سفارش نہیں کرتی۔ دوا ہمیشہ لائسنس یافتہ فارمیسی سے لیں۔'))}
+      ${edit ? html`<button type="button" class="btn btn-secondary btn-wide" data-act="maps">${icon('pin')}<span>${t('stock.findNearbyPharmacyGoogleMaps')}</span></button>` : ''}
+      ${safety(t('stock.appNotRecommendAnyPharmacy'))}
     </section>`,
     mount(root) {
       return on(root, 'click', '[data-act]', async (e, el) => {
         const a = el.dataset.act;
         if (a === 'maps') {
-          if (await confirmSheet({ title: tr('گوگل میپس کھولیں؟'), text: tr('گوگل میپس میں "pharmacy" تلاش ہو گی۔ آپ کا مقام گوگل دیکھ سکتا ہے۔ ایپ کوئی معلومات نہیں بھیجتی۔'), ok: tr('کھولیں'), okIcon: 'pin' })) {
+          if (await confirmSheet({ title: t('stock.openGoogleMaps'), text: t('stock.googleMapsSearchPharmacyGoogle'), ok: t('common.open'), okIcon: 'pin' })) {
             openExternal('https://www.google.com/maps/search/?api=1&query=pharmacy');
           }
           return;
@@ -134,51 +134,51 @@ export async function stock({ params }) {
         try {
           if (a === 'add' && (await packageSheet(m))) rerender();
           if (a === 'rmpkg') {
-            if (!(await confirmSheet({ title: tr('ڈبی کا اندراج ہٹائیں؟'), text: tr('اس ڈبی کی مقدار اسٹاک سے نکال دی جائے گی۔'), ok: tr('ہاں، ہٹائیں'), danger: true }))) return;
+            if (!(await confirmSheet({ title: t('stock.removeRecordBox'), text: t('stock.amountBoxTakenOutStock'), ok: t('common.yesRemove'), danger: true }))) return;
             await model.removePackage(m.id, el.dataset.pkg);
             rerender();
           }
           if (a === 'count') {
             const si = infos[m.id];
             const v = await formSheet({
-              title: tr('گنتی درست کریں'),
-              intro: tr`ایپ کے حساب سے ${fmtAmount(si.remaining)} ${unitLabel(si.unit)} باقی ہیں۔ گن کر اصل تعداد لکھیں۔`,
-              fields: [{ name: 'n', label: tr`اصل تعداد (${unitLabel(si.unit)})`, type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"' }, { name: 'note', label: tr('نوٹ (اختیاری)'), type: 'text' }],
-              validate: (x) => { const n = parseAmount(x.n); return n === 0 || validAmount(n) ? null : tr('تعداد درست لکھیں۔'); },
+              title: t('stock.correctCount2'),
+              intro: t('stock.appsCountLeftCountThem', { remaining: fmtAmount(si.remaining), unitLabel: unitLabel(si.unit) }),
+              fields: [{ name: 'n', label: t('stock.realNumber', { unitLabel: unitLabel(si.unit) }), type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"' }, { name: 'note', label: t('common.noteOptional'), type: 'text' }],
+              validate: (x) => { const n = parseAmount(x.n); return n === 0 || validAmount(n) ? null : t('stock.writeNumberCorrectly'); },
             });
             if (!v) return;
             const diff = Math.round((parseAmount(v.n) - si.remaining) * 100) / 100;
-            if (diff) await model.adjustStock(m.id, diff, si.unit, v.note || 'گنتی کے بعد درستی');
-            toast(tr('گنتی درست ہو گئی۔'), { kind: 'ok' });
+            if (diff) await model.adjustStock(m.id, diff, si.unit, v.note || model.COUNT_NOTE);
+            toast(t('stock.countCorrected'), { kind: 'ok' });
             rerender();
           }
           if (a === 'refill') {
             const unit = model.PKG_UNIT[m.type] || 'piece';
             const v = await formSheet({
-              title: tr('دوبارہ منگوائیں'),
-              intro: tr('کتنی دوا منگوانی ہے، خود لکھیں۔ ایپ مقدار تجویز نہیں کرتی۔ پیغام میں مریض کا نام نہیں ہو گا۔'),
+              title: t('stock.orderAgain'),
+              intro: t('stock.writeYourselfHowMuchMedicine'),
               fields: [
-                { name: 'qty', label: tr`${howMany(unit)}؟`, type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"' },
-                { name: 'phone', label: tr('فارمیسی کا واٹس ایپ نمبر (اختیاری)'), type: 'tel', value: pharm, dir: 'ltr', attrs: 'inputmode="tel" maxlength="20" placeholder="03xx xxxxxxx"' },
+                { name: 'qty', label: t('stock.text', { howMany: howMany(unit) }), type: 'text', required: true, attrs: 'inputmode="decimal" dir="ltr" maxlength="6"' },
+                { name: 'phone', label: t('stock.whatsappNumberPharmacyOptional'), type: 'tel', value: pharm, dir: 'ltr', attrs: 'inputmode="tel" maxlength="20" placeholder="03xx xxxxxxx"' },
               ],
-              ok: tr('پیغام بنائیں'),
-              validate: (x) => (validAmount(parseAmount(x.qty)) ? null : tr('تعداد درست لکھیں۔')),
+              ok: t('stock.makeMessage'),
+              validate: (x) => (validAmount(parseAmount(x.qty)) ? null : t('stock.writeNumberCorrectly')),
             });
             if (!v) return;
             const text = refillText(m, parseAmount(v.qty), unit, infos[m.id]);
             const photo = await packPhoto(m);
             if (v.phone !== pharm) await setSetting('pharmacyPhone', v.phone);
             const choice = await openSheet({
-              title: tr('پیغام'),
-              body: html`${photo ? html`<img class="thumb" src="${photos[m.id]}" alt="دوا کی ڈبی کی تصویر">` : ''}<pre class="summary-box">${text}</pre>${note(tr('بھیجنے سے پہلے پڑھ لیں۔ واٹس ایپ کھلنے کے بعد بھیجیں کا بٹن آپ خود دبائیں گے۔'))}
-                ${photo ? '' : note(tr('اس دوا کی ڈبی کی تصویر محفوظ نہیں، اس لیے صرف لکھا ہوا پیغام جائے گا۔'))}`,
-              actions: [...(photo ? [{ label: tr('تصویر کے ساتھ بھیجیں'), value: 'photo', icon: 'photo' }] : []), { label: photo ? tr('صرف پیغام، واٹس ایپ میں') : tr('واٹس ایپ میں کھولیں'), value: 'wa', icon: 'chat', kind: photo ? 'secondary' : 'primary' }, { label: tr('کاپی کریں'), value: 'copy', icon: 'copy', kind: 'secondary' }],
+              title: t('stock.message'),
+              body: html`${photo ? html`<img class="thumb" src="${photos[m.id]}" alt="${t('stock.photoMedicineBox')}">` : ''}<pre class="summary-box">${text}</pre>${note(t('stock.readBeforeSendingAfterWhatsapp'))}
+                ${photo ? '' : note(t('stock.noPhotoMedicinesBoxSaved'))}`,
+              actions: [...(photo ? [{ label: t('stock.sendPhoto'), value: 'photo', icon: 'photo' }] : []), { label: photo ? t('stock.onlyMessageWhatsapp') : t('stock.openWhatsapp'), value: 'wa', icon: 'chat', kind: photo ? 'secondary' : 'primary' }, { label: t('common.copy'), value: 'copy', icon: 'copy', kind: 'secondary' }],
             });
             if (choice === 'photo') {
-              const r = await shareFile(photo, `medicine.${photo.type === 'image/png' ? 'png' : 'jpg'}`, tr('دوا چاہیے'), text);
-              if (r === 'downloaded') toast((await copyText(text)) ? tr('اس براؤزر سے تصویر سیدھی نہیں بھیجی جا سکتی۔ تصویر فون میں محفوظ ہو گئی اور پیغام کاپی ہو گیا۔ واٹس ایپ میں دونوں خود لگائیں۔') : tr('تصویر فون میں محفوظ ہو گئی۔ واٹس ایپ میں خود لگائیں۔'), { timeout: 10000 });
+              const r = await shareFile(photo, `medicine.${photo.type === 'image/png' ? 'png' : 'jpg'}`, t('stock.medicineNeeded'), text);
+              if (r === 'downloaded') toast((await copyText(text)) ? t('stock.browserCannotSendPictureDirectly') : t('stock.pictureSavedPhoneAddWhatsapp'), { timeout: 10000 });
             }
-            if (choice === 'copy') toast((await copyText(text)) ? tr('کاپی ہو گیا۔') : tr('کاپی نہیں ہو سکا۔'));
+            if (choice === 'copy') toast((await copyText(text)) ? t('common.copied') : t('common.couldNotCopy'));
             if (choice === 'wa') {
               let num = (v.phone || '').replace(/[^\d]/g, '');
               if (num.startsWith('00')) num = num.slice(2);
@@ -241,23 +241,23 @@ export async function scan() {
   if (hasDetector) { try { formats = await window.BarcodeDetector.getSupportedFormats(); } catch { formats = []; } }
   const usable = hasDetector && formats.length > 0;
   return {
-    title: tr('بارکوڈ'),
+    title: t('stock.barcode'),
     help: 'scan',
     nav: 'more',
     back: homeOf(),
     html: html`<section class="page">
-      <h1>ڈبی کا بارکوڈ</h1>
-      <p class="note danger" data-pm="6">${icon('warning')}<span>${SAFETY.barcodeNotProof} اصلی یا نقلی ہونے کی تصدیق کے لیے <a class="link" href="#/verify">سرکاری ذرائع</a> دیکھیں۔</span></p>
+      <h1>${t('common.barcodeBox')}</h1>
+      <p class="note danger" data-pm="6">${icon('warning')}<span>${t('stock.checkWhetherGenuineFakeSee', { x: SAFETY.barcodeNotProof })} <a class="link" href="#/verify">${t('stock.officialSources')}</a> ${t('stock.page')}</span></p>
       ${usable ? html`<div class="stack">
-          <div class="scan-box"><video id="scan-video" playsinline muted aria-label="کیمرہ"></video><div class="scan-frame" aria-hidden="true"></div></div>
+          <div class="scan-box"><video id="scan-video" playsinline muted aria-label="${t('stock.camera')}"></video><div class="scan-frame" aria-hidden="true"></div></div>
           <div class="row wrap">
-            <button type="button" class="btn btn-primary btn-lg" data-act="start">${icon('camera')}<span>کیمرہ چلائیں</span></button>
-            <button type="button" class="btn btn-secondary" data-act="photo">${icon('photo')}<span>تصویر سے پڑھیں</span></button>
+            <button type="button" class="btn btn-primary btn-lg" data-act="start">${icon('camera')}<span>${t('stock.startCamera')}</span></button>
+            <button type="button" class="btn btn-secondary" data-act="photo">${icon('photo')}<span>${t('stock.readPhoto')}</span></button>
           </div></div>`
-        : note(tr('اس فون یا براؤزر میں بارکوڈ پڑھنے کی سہولت نہیں۔ ڈبی پر لکھا نمبر نیچے خود لکھیں۔'), 'warn')}
+        : note(t('stock.phoneBrowserCannotReadBarcodes'), 'warn')}
       <form id="manual" class="stack card">
-        <label class="field"><span class="field-label">بارکوڈ کا نمبر یا متن (ہاتھ سے)</span><input name="code" dir="ltr" maxlength="120" autocomplete="off" placeholder="(01)…(17)…(10)…"></label>
-        <button type="submit" class="btn btn-secondary">${icon('scan')}<span>پڑھیں</span></button>
+        <label class="field"><span class="field-label">${t('stock.barcodeNumberTextHand')}</span><input name="code" dir="ltr" maxlength="120" autocomplete="off" placeholder="(01)…(17)…(10)…"></label>
+        <button type="submit" class="btn btn-secondary">${icon('scan')}<span>${t('stock.read')}</span></button>
       </form>
       <div id="scan-result" aria-live="polite"></div>
     </section>`,
@@ -277,20 +277,20 @@ export async function scan() {
         const matches = g.gtin ? all.filter(({ m }) => m.gtin && m.gtin === g.gtin) : [];
         const e = g.expiry ? expiryInfo(g.expiry) : null;
         resBox.innerHTML = String(html`<article class="card" data-pm="2,6">
-          <h2>${icon('barcode')}<span>بارکوڈ میں یہ لکھا ہے</span></h2>
+          <h2>${icon('barcode')}<span>${t('stock.writtenBarcode')}</span></h2>
           <dl class="kv">
             <dt>GTIN</dt><dd><bdi dir="ltr">${g.gtin || '—'}</bdi></dd>
-            <dt>بیچ</dt><dd><bdi dir="ltr">${g.batch || '—'}</bdi></dd>
-            <dt>میعاد</dt><dd class="${e?.expired ? 'danger-text' : ''}">${e ? e.label : '—'}${e?.expired ? ` — ${SAFETY.expired}` : ''}</dd>
+            <dt>${t('common.batch2')}</dt><dd><bdi dir="ltr">${g.batch || '—'}</bdi></dd>
+            <dt>${t('common.expiry')}</dt><dd class="${e?.expired ? 'danger-text' : ''}">${e ? e.label : '—'}${e?.expired ? ` — ${SAFETY.expired}` : ''}</dd>
           </dl>
-          ${badNumber ? note(tr('یہ نمبر درست بارکوڈ نہیں بنتا۔ شاید کوئی ہندسہ غلط ہے۔ ڈبی سے ملا کر دوبارہ لکھیں۔'), 'danger') : ''}
-          ${!badNumber && !g.gtin && !g.batch && !g.expiry ? html`<p>اس کوڈ میں دوا کی معلومات نہیں ملیں: <bdi dir="ltr">${String(rawValue).slice(0, 80)}</bdi></p>` : ''}
-          ${note(tr('ڈبی پر چھپی معلومات سے ملا کر دیکھیں۔ اگر فرق ہو تو فارماسسٹ سے پوچھیں۔'), 'warn')}
-          ${matches.length ? html`<p>${icon('link')} یہ بارکوڈ پہلے ان دواؤں کے ساتھ جوڑا گیا: ${matches.map(({ p, m }) => html`<a class="link" href="#/med/${m.id}">${bdi(model.medName(m))} (${bdi(p.name)})</a> `)}</p>` : ''}
-          ${edit && all.length && (g.gtin || g.batch || g.expiry) ? html`<label class="field"><span class="field-label">کس دوا کی ڈبی ہے؟ (خود چنیں)</span>
-            <select id="scan-med"><option value="">— چنیں —</option>${all.map(({ p, m }) => html`<option value="${m.id}">${model.medName(m)} — ${p.name}</option>`)}</select></label>
-            <button type="button" class="btn btn-primary" data-act="attach">${icon('box')}<span>ہاں، معلومات درست ہیں — نئی ڈبی درج کریں</span></button>` : ''}
-          <button type="button" class="btn btn-ghost" data-act="again">${icon('refresh')}<span>دوبارہ اسکین کریں</span></button>
+          ${badNumber ? note(t('stock.numberNotMakeValidBarcode'), 'danger') : ''}
+          ${!badNumber && !g.gtin && !g.batch && !g.expiry ? html`<p>${rich('stock.noMedicineInformationFoundCode', { x: String(rawValue).slice(0, 80) })}</p>` : ''}
+          ${note(t('stock.compareWhatPrintedBoxIf'), 'warn')}
+          ${matches.length ? html`<p>${icon('link')} ${t('stock.barcodeLinkedEarlierMedicines')} ${matches.map(({ p, m }) => html`<a class="link" href="#/med/${m.id}">${bdi(model.medName(m))} (${bdi(p.name)})</a> `)}</p>` : ''}
+          ${edit && all.length && (g.gtin || g.batch || g.expiry) ? html`<label class="field"><span class="field-label">${t('stock.whichMedicineBoxChooseYourself')}</span>
+            <select id="scan-med"><option value="">${t('stock.choose')}</option>${all.map(({ p, m }) => html`<option value="${m.id}">${model.medName(m)} — ${p.name}</option>`)}</select></label>
+            <button type="button" class="btn btn-primary" data-act="attach">${icon('box')}<span>${t('stock.yesInformationRightRecordNew')}</span></button>` : ''}
+          <button type="button" class="btn btn-ghost" data-act="again">${icon('refresh')}<span>${t('stock.scanAgain')}</span></button>
         </article>`);
         resBox.dataset.code = JSON.stringify(g);
         resBox.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -323,17 +323,17 @@ export async function scan() {
             const bmp = await createImageBitmap(file);
             const codes = await detector.detect(bmp);
             if (codes.length) await show(codes[0].rawValue);
-            else toast(tr('تصویر میں بارکوڈ نہیں ملا۔ قریب سے صاف تصویر لیں یا نمبر خود لکھیں۔'), { kind: 'error', timeout: 7000 });
-          } catch { toast(tr('تصویر نہیں پڑھی جا سکی۔'), { kind: 'error' }); }
+            else toast(t('stock.noBarcodeFoundPhotoTake'), { kind: 'error', timeout: 7000 });
+          } catch { toast(t('stock.photoCouldNotRead'), { kind: 'error' }); }
         }
         if (a === 'again') { resBox.innerHTML = ''; }
         if (a === 'attach') {
           const medId = root.querySelector('#scan-med')?.value;
-          if (!medId) { toast(tr('پہلے دوا چنیں۔'), { kind: 'error' }); return; }
+          if (!medId) { toast(t('stock.firstChooseMedicine'), { kind: 'error' }); return; }
           const g = JSON.parse(resBox.dataset.code || '{}');
           const m = await model.getMed(medId);
           if (m.gtin && g.gtin && m.gtin !== g.gtin) {
-            const ok = await confirmSheet({ title: tr('بارکوڈ مختلف ہے'), text: tr('اس دوا کے ساتھ پہلے کوئی دوسرا بارکوڈ جوڑا گیا تھا۔ ہو سکتا ہے یہ دوسری دوا ہو۔ کیا آپ نے ڈبی پر نام ملا لیا ہے؟'), ok: tr('ہاں، یہی دوا ہے'), cancel: tr('نہیں') });
+            const ok = await confirmSheet({ title: t('stock.barcodeDifferent'), text: t('stock.differentBarcodeLinkedMedicineBefore'), ok: t('stock.yesMedicine'), cancel: t('common.no') });
             if (!ok) return;
           }
           if (await packageSheet(m, g)) location.hash = `#/stock/${m.patientId}`;
@@ -349,33 +349,33 @@ export async function scan() {
 // ---------------- official verification sources ----------------
 export async function verify() {
   return {
-    title: tr('دوا کی تصدیق'),
+    title: t('stock.verifyingMedicine'),
     help: 'verify',
     nav: 'more',
     back: homeOf(),
     html: html`<section class="page">
-      <h1>دوا اصلی ہے یا نہیں؟</h1>
-      <p class="note danger" data-pm="6">${icon('warning')}<span>یہ ایپ کسی دوا کو اصلی یا نقلی نہیں کہتی۔ ${SAFETY.barcodeNotProof}</span></p>
+      <h1>${t('stock.medicineGenuineNot')}</h1>
+      <p class="note danger" data-pm="6">${icon('warning')}<span>${t('stock.appNotCallAnyMedicine', { x: SAFETY.barcodeNotProof })}</span></p>
       <article class="card">
-        <h2>${icon('shield')}<span>سرکاری ذرائع</span></h2>
+        <h2>${icon('shield')}<span>${t('stock.officialSources')}</span></h2>
         <ul class="plain links">
-          <li><strong>ڈرگ ریگولیٹری اتھارٹی آف پاکستان (DRAP)</strong><br>دواؤں کی واپسی (ریکال) اور حفاظتی اعلانات۔
-            <br><button type="button" class="btn btn-secondary btn-sm" data-url="https://www.dra.gov.pk/">${icon('link')}<span>dra.gov.pk کھولیں</span></button></li>
-          <li><strong>محفوظ دوا ایپ</strong><br>حکومت پاکستان کی ایپ جو 2D بارکوڈ یا بیچ سے دوا کی تصدیق اور شکایت کے لیے بنائی گئی ہے۔ اسے فون کے ایپ اسٹور سے سرکاری نام دیکھ کر ڈاؤن لوڈ کریں۔</li>
+          <li><strong>${t('stock.drugRegulatoryAuthorityPakistanDrap')}</strong><br>${t('stock.medicineRecallsSafetyNotices')}
+            <br><button type="button" class="btn btn-secondary btn-sm" data-url="https://www.dra.gov.pk/">${icon('link')}<span>${t('stock.openDraGovPk')}</span></button></li>
+          <li><strong>${t('stock.mehfoozDawaApp')}</strong><br>${t('stock.appGovernmentPakistanMadeVerifying')}</li>
         </ul>
       </article>
       <article class="card">
-        <h2>${icon('help')}<span>شک ہو تو</span></h2>
+        <h2>${icon('help')}<span>${t('stock.ifDoubt')}</span></h2>
         <ul class="plain">
-          <li>دوا استعمال کرنے سے پہلے فارماسسٹ یا ڈاکٹر سے پوچھیں۔</li>
-          <li>ڈبی، بیچ نمبر اور رسید سنبھال کر رکھیں تاکہ شکایت میں کام آئیں۔</li>
+          <li>${t('stock.askPharmacistDoctorBeforeUsing')}</li>
+          <li>${t('stock.keepBoxBatchNumberReceipt')}</li>
         </ul>
       </article>
       ${safety(SAFETY.notDoctor)}
     </section>`,
     mount(root) {
       return on(root, 'click', '[data-url]', async (e, el) => {
-        if (await confirmSheet({ title: tr('ویب سائٹ کھولیں؟'), text: tr('یہ سرکاری ویب سائٹ انٹرنیٹ پر کھلے گی۔ ایپ آپ کی کوئی معلومات نہیں بھیجتی۔'), ok: tr('کھولیں'), okIcon: 'link' })) openExternal(el.dataset.url);
+        if (await confirmSheet({ title: t('stock.openWebsite'), text: t('stock.officialWebsiteOpenInternetApp'), ok: t('common.open'), okIcon: 'link' })) openExternal(el.dataset.url);
       });
     },
   };

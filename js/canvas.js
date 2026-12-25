@@ -1,6 +1,6 @@
 // Images drawn on canvas after the Urdu font has loaded (no html2canvas).
 // The same PNG is used for printing and for sharing.
-import { tr, iso, DIR } from './i18n.js';
+import { t, iso, DIR } from './i18n.js';
 import { iconSvg } from './icons.js';
 import { BANDS, ASNEEDED, BAND, fmtDate, careDay, WEEKDAYS, weekday } from './time.js';
 import { doseText, FOOD, TYPE, fmtAmount, ltr, dirOf, medCount, esc } from './util.js';
@@ -156,7 +156,7 @@ function pill(ctx, label, x, y, kind) {
   rr(ctx, x, y - 26, w, 52, 26); ctx.fill();
   text(ctx, label, x + w / 2, y, { size: 28, weight: 700, color: kind === 'changed' ? C.warnInk : C.white, align: 'center' });
 }
-export const labelText = (k) => (k === 'new' ? tr('نئی دوا') : k === 'changed' ? tr('بدلی ہوئی') : '');
+export const labelText = (k) => (k === 'new' ? t('common.newMedicine') : k === 'changed' ? t('common.changed') : '');
 export const toBlob = (c) => new Promise((r) => c.toBlob(r, 'image/png'));
 
 // ---------------- medicine card ----------------
@@ -178,7 +178,7 @@ export async function drawCard({ patient, meds }) {
   const NAME = 80, DOSE = 78, FOOD_H = 68, NOTE = 54, PILL = 62, PAD = 26;
   const measure = (r) => {
     const rm = ramadan ? r.med.ramadanMeal?.[r.slot] : '';
-    const notes = [r.slot === 'asneeded' && r.dose.when ? tr`کب: ${r.dose.when}` : '', scheduleNote(r.med), rm ? tr`رمضان: ${rm === 'sehri' ? tr('سحری') : tr('افطار')}` : ''].filter(Boolean);
+    const notes = [r.slot === 'asneeded' && r.dose.when ? t('common.when', { when: r.dose.when }) : '', scheduleNote(r.med), rm ? t('common.ramadan', { x: rm === 'sehri' ? t('common.sehri') : t('common.iftar') }) : ''].filter(Boolean);
     const lay = (nameW, doseW, noteW) => ({ name: lines(nameOf(r.med), 46, 700, nameW), dose: lines(rowLine(r), 42, 700, doseW), notes: notes.flatMap((n) => lines(n, 30, 400, noteW)) });
     // Two ways to lay out a row; the shorter one is used. Side: food and notes beside the name. Below: under the dose.
     const side = lay(RW, RW, LW), below = lay(TX - (r.label ? 190 : 0), TX, TX);
@@ -209,13 +209,13 @@ export async function drawCard({ patient, meds }) {
     ctx.drawImage(await iconImg('logo', C.white), M, 42, 130, 130);
     text(ctx, APP_NAME, W - M, 48, { size: 32, color: C.pale });
     text(ctx, iso(patient.name || ''), W - M, 116, { size: 60, weight: 700, color: C.white, maxW: IN - 170, min: 38 });
-    text(ctx, tr`تاریخ: ${fmtDate(careDay())}${pages.length > 1 ? tr` · صفحہ ${n + 1} (کل ${pages.length})` : ''}`, W - M, 180, { size: 30, color: C.pale });
+    text(ctx, t('print.date', { date: fmtDate(careDay()), x: pages.length > 1 ? ` ${t('print.page', { x: n + 1, n: pages.length })}` : '' }), W - M, 180, { size: 30, color: C.pale });
     let y = HEAD + GAP;
-    if (!page.length) { text(ctx, tr('ابھی کوئی تصدیق شدہ دوا نہیں۔'), W / 2, y + 70, { size: 40, align: 'center', color: C.muted }); y += 160; }
+    if (!page.length) { text(ctx, t('common.noConfirmedMedicineYet'), W / 2, y + 70, { size: 40, align: 'center', color: C.muted }); y += 160; }
     for (const { g, rows, more } of page) {
       ctx.fillStyle = g.band.color; rr(ctx, M, y, IN, BANDH, 22); ctx.fill();
       ctx.drawImage(await iconImg(g.band.icon, g.band.ink), W - M - 28 - 66, y + (BANDH - 66) / 2, 66, 66);
-      text(ctx, `${g.band.label}${more ? tr(' (پچھلے صفحے سے جاری)') : ''}`, W - M - 28 - 66 - 22, y + BANDH / 2, { size: more ? 38 : 48, weight: 700, color: g.band.ink, mid: true });
+      text(ctx, `${g.band.label}${more ? ' ' + t('print.continuedLastPage') : ''}`, W - M - 28 - 66 - 22, y + BANDH / 2, { size: more ? 38 : 48, weight: 700, color: g.band.ink, mid: true });
       y += BANDH + BGAP;
       for (const row of rows) {
         const { r } = row;
@@ -272,7 +272,7 @@ export async function drawStickers(meds, copies = 1) {
         ctx.fillStyle = '#E7F3EE'; rr(ctx, bx, by, bw, bh, 18); ctx.fill();
         ctx.drawImage(await iconImg('asneeded', C.ink), bx + bw - 110, by + 30, 90, 90);
         ctx.font = f(26, 700);
-        const asn = `${ASNEEDED.label}: ${firstFit(ctx, [doseText(med.schedule.asneeded), tr('ہدایت کارڈ پر دیکھیں')], bw - 150 - ctx.measureText(`${ASNEEDED.label}: `).width)}`;
+        const asn = `${ASNEEDED.label}: ${firstFit(ctx, [doseText(med.schedule.asneeded), t('print.seeInstructionCard')], bw - 150 - ctx.measureText(`${ASNEEDED.label}: `).width)}`;
         text(ctx, asn, bx + bw - 130, by + bh / 2, { size: 36, weight: 700, maxW: bw - 150, min: 26 });
       } else {
         const cw = (bw - 3 * 12) / 4;
@@ -283,7 +283,7 @@ export async function drawStickers(meds, copies = 1) {
           if (s) {
             ctx.fillStyle = band.color; rr(ctx, cx, by, cw, bh, 18); ctx.fill();
             ctx.drawImage(await iconImg(band.icon, band.ink), cx + cw / 2 - 30, by + 12, 60, 60);
-            const amt = s.dose.unit === 'manual' ? tr('ہدایت') : s.dose.unit === 'ml' ? ltr(`${fmtAmount(s.dose.amount)} ml`) : fmtAmount(s.dose.amount);
+            const amt = s.dose.unit === 'manual' ? t('common.instruction') : s.dose.unit === 'ml' ? ltr(`${fmtAmount(s.dose.amount)} ml`) : fmtAmount(s.dose.amount);
             text(ctx, amt, cx + cw / 2, by + 110, { size: 40, weight: 700, color: band.ink, align: 'center', maxW: cw - 10, min: 22 });
           } else {
             ctx.strokeStyle = '#D5DED9'; ctx.lineWidth = 3; rr(ctx, cx, by, cw, bh, 18); ctx.stroke();
@@ -297,10 +297,10 @@ export async function drawStickers(meds, copies = 1) {
       const food = FOOD[med.food] || FOOD.none;
       ctx.drawImage(await iconImg(food.icon, C.ink), x + sw - 28 - 112, by + bh + 98, 112, 56);
       text(ctx, food.label, x + sw - 28 - 130, by + bh + 126, { size: 34, maxW: sw - 180 });
-      const say = med.schedule.mode === 'asneeded' ? iso(slots[0].dose.when) : slots.filter((z) => z.dose.unit === 'manual').map((z) => iso(z.dose.text)).join(tr('، '));
+      const say = med.schedule.mode === 'asneeded' ? iso(slots[0].dose.when) : slots.filter((z) => z.dose.unit === 'manual').map((z) => iso(z.dose.text)).join(t('common.comma') + ' ');
       const join = (...a) => a.filter(Boolean).join(' · ');
       ctx.font = f(28);
-      const line = firstFit(ctx, [join(say, scheduleNote(med)), join(say, scheduleNote(med, careDay(), true)), join(say, daysNote(med)), join(daysNote(med), say ? tr('پوری ہدایت کارڈ پر دیکھیں') : scheduleNote(med)), ...[false, true].map((short) => join(daysNote(med, short), say ? tr('ہدایت کارڈ پر') : ''))], sw - 56);
+      const line = firstFit(ctx, [join(say, scheduleNote(med)), join(say, scheduleNote(med, careDay(), true)), join(say, daysNote(med)), join(daysNote(med), say ? t('print.seeFullInstructionCard') : scheduleNote(med)), ...[false, true].map((short) => join(daysNote(med, short), say ? t('print.instructionCard') : ''))], sw - 56);
       if (line) text(ctx, line, x + sw - 28, by + bh + 192, { size: 28, color: C.muted, maxW: sw - 56, min: 20 });
     }
     pages.push(c);
@@ -322,9 +322,9 @@ export async function drawWallpaper(meds) {
   const { c, ctx } = canvas(W, H);
   ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
   let y = TOP;
-  text(ctx, tr('دوا کا وقت'), W - M, y, { size: 50, weight: 700, color: C.white });
+  text(ctx, t('common.medicineTimes'), W - M, y, { size: 50, weight: 700, color: C.white });
   y += 70;
-  if (!groups.length) text(ctx, tr('کوئی دوا منتخب نہیں'), W / 2, y + 80, { size: 40, color: C.pale, align: 'center' });
+  if (!groups.length) text(ctx, t('print.noMedicineSelected'), W / 2, y + 80, { size: 40, color: C.pale, align: 'center' });
   for (const g of groups) {
     const bh = 96 * scale;
     ctx.fillStyle = g.band.color; rr(ctx, M, y, W - 2 * M, bh, 22); ctx.fill();
@@ -339,12 +339,12 @@ export async function drawWallpaper(meds) {
         const img = await medPhoto(r.med);
         if (img) { cover(ctx, img, tx - 90 * scale, y + (rh - 90 * scale) / 2, 90 * scale, 90 * scale, 12); tx -= 90 * scale + 20; }
       }
-      const name = r.med.share?.wallpaper?.name === true ? nameOf(r.med) : (TYPE[r.med.type]?.label || tr('دوا'));
+      const name = r.med.share?.wallpaper?.name === true ? nameOf(r.med) : (TYPE[r.med.type]?.label || t('common.medicine'));
       const food = FOOD[r.med.food] || FOOD.none;
       ctx.drawImage(await iconImg(food.icon, C.white), M + 20, y + (rh - 48 * scale) / 2, 96 * scale, 48 * scale);
       ctx.font = f(30 * scale);
       const doseX = M + 20 + 96 * scale + 16, doseW = (W - 2 * M) * 0.34;
-      const dose = firstFit(ctx, r.dose.unit === 'manual' ? [rowLine(r), tr('ہدایت کارڈ پر دیکھیں')] : [rowLine(r), doseText(r.dose)], doseW);
+      const dose = firstFit(ctx, r.dose.unit === 'manual' ? [rowLine(r), t('print.seeInstructionCard')] : [rowLine(r), doseText(r.dose)], doseW);
       text(ctx, dose, doseX, y + rh / 2, { size: 36 * scale, color: C.pale, align: 'left', maxW: doseW, min: 24 * scale });
       const free = tx - doseX - ctx.measureText(dose).width - 16; // name and days stand beside the dose and may never cover it
       ctx.font = f(25 * scale);
@@ -365,14 +365,14 @@ export async function drawEmergency(patient, meds) {
   const W = 1012, M = 32, TOP = 238, IN = W - 2 * M;
   const e = patient.emergency || {};
   const phone = (name, no) => (no ? [iso(name), ltr(no)].filter(Boolean).join(' ') : '');
-  const phones = [phone(e.familyName, e.familyPhone), phone(e.contactName, e.contactPhone)].filter(Boolean).join(tr('، '));
+  const phones = [phone(e.familyName, e.familyPhone), phone(e.contactName, e.contactPhone)].filter(Boolean).join(t('common.comma') + ' ');
   const active = meds.filter((m) => m.status === 'active');
   const items = [
-    e.bloodGroup && tr`خون کا گروپ: ${ltr(e.bloodGroup)}`,
-    e.allergies && tr`الرجی: ${e.allergies}`,
-    e.conditions && tr`بیماری (گھر والوں کے مطابق): ${e.conditions}`,
-    phones && tr`گھر والے: ${phones}`,
-    tr`دوائیں: ${active.map(nameOf).join(tr('\u200F، ')) || tr('کوئی نہیں')}`,
+    e.bloodGroup && t('print.bloodGroup', { ltr: ltr(e.bloodGroup) }),
+    e.allergies && t('print.allergy', { allergies: e.allergies }),
+    e.conditions && t('print.illnessToldFamily', { conditions: e.conditions }),
+    phones && t('print.family', { phones }),
+    t('print.medicines', { x: active.map(nameOf).join(t('print.text') + ' ') || t('common.none') }),
   ].filter(Boolean);
   // Nothing on this card is ever cut: the letters get smaller first, then the card gets taller.
   const mctx = canvas(10, 10).ctx;
@@ -390,8 +390,8 @@ export async function drawEmergency(patient, meds) {
   ctx.strokeStyle = C.danger; ctx.lineWidth = 8; rr(ctx, 4, 4, W - 8, H - 8, 28); ctx.stroke();
   ctx.fillStyle = C.danger; rr(ctx, 4, 4, W - 8, 112, 28); ctx.fill(); ctx.fillRect(4, 60, W - 8, 56);
   ctx.drawImage(await iconImg('emergency', C.white), W - M - 76, 22, 72, 72);
-  text(ctx, tr('ایمرجنسی معلومات'), W - M - 92, 60, { size: 40, weight: 700, color: C.white });
-  text(ctx, tr('ریسکیو 1122'), M, 60, { size: 40, weight: 700, color: C.white, align: 'left' });
+  text(ctx, t('common.emergencyInformation'), W - M - 92, 60, { size: 40, weight: 700, color: C.white });
+  text(ctx, t('print.rescue1122'), M, 60, { size: 40, weight: 700, color: C.white, align: 'left' });
   text(ctx, iso(patient.name || ''), W - M, 168, { size: 44, weight: 700, maxW: IN, min: 28 });
   lines.forEach((ln, i) => text(ctx, ln, W - M, TOP + i * step, { size }));
   return c;
@@ -418,13 +418,13 @@ export async function drawQrCard(q, count) {
   const { c, ctx } = canvas(W, H);
   ctx.fillStyle = C.white; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = C.green; ctx.fillRect(0, 0, W, 170);
-  text(ctx, tr('دواؤں کی فہرست'), W - M, 88, { size: 52, weight: 700, color: C.white });
+  text(ctx, t('common.listMedicines'), W - M, 88, { size: 52, weight: 700, color: C.white });
   ctx.drawImage(await iconImg('qr', C.white), M, 45, 80, 80);
   drawQRModules(ctx, q, (W - 820) / 2, 210, 820);
-  text(ctx, tr`${medCount(count)} · ${fmtDate(careDay())} · ورژن 1`, W / 2, 1100, { size: 34, align: 'center', color: C.muted });
+  text(ctx, t('print.version1', { medCount: medCount(count), date: fmtDate(careDay()) }), W / 2, 1100, { size: 34, align: 'center', color: C.muted });
   ctx.font = f(32);
   let y = 1170;
-  for (const ln of wrap(ctx, tr('اس کوڈ میں صرف دواؤں کے نام، مقدار اور اوقات ہیں۔ مریض کا نام، تصویر یا آواز نہیں۔'), W - 2 * M, 2)) { text(ctx, ln, W / 2, y, { size: 32, align: 'center' }); y += 62; }
+  for (const ln of wrap(ctx, t('print.codeHoldsOnlyMedicineNames'), W - 2 * M, 2)) { text(ctx, ln, W / 2, y, { size: 32, align: 'center' }); y += 62; }
   return c;
 }
 
@@ -449,13 +449,13 @@ export async function drawWeekly({ patient, days, blank = false }) {
   for (let p = 0; p < total; p++) {
     const { c, ctx } = canvas(W, H);
     ctx.fillStyle = C.white; ctx.fillRect(0, 0, W, H);
-    text(ctx, `${blank ? tr('نشان لگانے کا چارٹ') : tr('ہفتہ وار چارٹ')} — ${iso(patient.name || '')}`, W - M, 80, { size: 52, weight: 700, maxW: W - 2 * M - 800, min: 34 });
-    text(ctx, tr`${fmtDate(days[0].date)} سے ${fmtDate(days[days.length - 1].date)} تک${total > 1 ? tr` · صفحہ ${p + 1}` : ''}`, M, 80, { size: 34, color: C.muted, align: 'left' });
+    text(ctx, `${blank ? t('print.chartTickHand') : t('common.weeklyChart')} — ${iso(patient.name || '')}`, W - M, 80, { size: 52, weight: 700, maxW: W - 2 * M - 800, min: 34 });
+    text(ctx, t('print.to', { date: fmtDate(days[0].date), date2: fmtDate(days[days.length - 1].date), x: total > 1 ? ` ${t('print.page2', { x: p + 1 })}` : '' }), M, 80, { size: 34, color: C.muted, align: 'left' });
     const top = 160, headH = 90, legendH = 110;
     const nameW = 760, dayW = (W - 2 * M - nameW) / days.length;
     const rh = Math.min(120, (H - top - headH - legendH - M) / Math.max(1, Math.min(rows.length, WEEK_ROWS)));
     ctx.fillStyle = C.surface; ctx.fillRect(M, top, W - 2 * M, headH);
-    text(ctx, tr('دوا'), W - M - 34, top + 45, { size: 36, weight: 700 });
+    text(ctx, t('common.medicine'), W - M - 34, top + 45, { size: 36, weight: 700 });
     days.forEach((d, k) => {
       const x = W - M - nameW - (k + 1) * dayW;
       text(ctx, WEEKDAYS[weekday(d.date)], x + dayW / 2, top + 30, { size: 28, weight: 700, align: 'center' });
@@ -467,7 +467,7 @@ export async function drawWeekly({ patient, days, blank = false }) {
       const tx = W - M - 34, tw = nameW - 50;
       text(ctx, `${BAND[item.slot].label} · ${nameOf(item.med)}`, tx, y + rh * 0.33, { size: 32, weight: 700, maxW: tw, min: 22, name: true });
       ctx.font = f(22);
-      text(ctx, firstFit(ctx, [doseText(item.dose), tr('ہدایت کارڈ پر دیکھیں')], tw), tx, y + rh * 0.76, { size: 30, maxW: tw, min: 22 });
+      text(ctx, firstFit(ctx, [doseText(item.dose), t('print.seeInstructionCard')], tw), tx, y + rh * 0.76, { size: 30, maxW: tw, min: 22 });
       days.forEach((d, k) => {
         const x = W - M - nameW - (k + 1) * dayW;
         const it = d.items.find((i) => keyOf(i) === key);
@@ -478,16 +478,16 @@ export async function drawWeekly({ patient, days, blank = false }) {
         const s = Math.min(66, rh * 0.62);
         if (img) ctx.drawImage(img, x + dayW / 2 - s / 2, y + (rh - s) / 2, s, s);
         else if (blank) { ctx.strokeStyle = '#5F7A6E'; ctx.lineWidth = 3; ctx.strokeRect(x + dayW / 2 - s / 2, y + (rh - s) / 2, s, s); }
-        else if (it.when === 'late') text(ctx, tr('؟'), x + dayW / 2, y + rh / 2, { size: s * 0.8, color: C.muted, align: 'center' });
+        else if (it.when === 'late') text(ctx, t('common.text2'), x + dayW / 2, y + rh / 2, { size: s * 0.8, color: C.muted, align: 'center' });
       });
       ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(M, y + rh); ctx.lineTo(W - M, y + rh); ctx.stroke();
       y += rh;
     }
-    if (!rows.length) text(ctx, tr('ان دنوں میں کوئی مقررہ دوا نہیں۔'), W / 2, y + 80, { size: 40, align: 'center', color: C.muted });
+    if (!rows.length) text(ctx, t('print.noScheduledMedicineDays'), W / 2, y + 80, { size: 40, align: 'center', color: C.muted });
     const ly = H - M - legendH / 2 + 20;
-    const legend = blank ? [[tr('لے لی (ایپ میں درج ہے)'), ticks.taken], [tr('دوا دینے کے بعد نشان لگائیں'), 'box'], [tr('اس دن یہ دوا نہیں'), 'grey']]
-      : [[tr('لے لی'), ticks.taken], [tr('ابھی نہیں'), ticks.notnow], [tr('نہیں لی'), ticks.missed], [tr('؟ = اندراج نہیں'), null], [tr('اس دن یہ دوا نہیں'), 'grey']];
-    if (hasAsneeded) legend.push([tr('ضرورت کے وقت والی دوا اس چارٹ میں نہیں'), null]);
+    const legend = blank ? [[t('print.takenRecordedApp'), ticks.taken], [t('print.tickAfterGivingMedicine'), 'box'], [t('print.notDay'), 'grey']]
+      : [[t('common.taken'), ticks.taken], [t('common.notNow'), ticks.notnow], [t('common.notTaken'), ticks.missed], [t('print.notRecorded'), null], [t('print.notDay'), 'grey']];
+    if (hasAsneeded) legend.push([t('print.neededMedicinesNotChart'), null]);
     let lx = W - M;
     for (const [label, mark] of legend) {
       if (mark === 'grey') { ctx.fillStyle = '#E3EAE6'; ctx.fillRect(lx - 50, ly - 25, 50, 50); ctx.strokeStyle = C.line; ctx.strokeRect(lx - 50, ly - 25, 50, 50); lx -= 66; }
@@ -526,12 +526,12 @@ function startPrint(title, after = () => {}) {
   setTimeout(() => { events.forEach((e) => window.addEventListener(e, stop, true)); window.print(); }, 60);
 }
 /** wide: A4 landscape. wallet: the picture large for the wall and once more in bank-card size to cut out, on one sheet. */
-export async function printImages(blobs, title = tr('دوائی کارڈ'), { wide = false, wallet = false } = {}) {
+export async function printImages(blobs, title = t('common.dawaiCard'), { wide = false, wallet = false } = {}) {
   endPrint?.();
   const root = document.getElementById('print-root');
   const urls = blobs.map((b) => URL.createObjectURL(b));
   root.innerHTML = wallet
-    ? `<div class="print-pair"><img src="${urls[0]}" alt=""><p>${esc(tr('پرس میں رکھنے کے لیے یہ چھوٹا کارڈ کاٹ لیں:'))}</p><img class="small" src="${urls[0]}" alt=""></div>`
+    ? `<div class="print-pair"><img src="${urls[0]}" alt=""><p>${esc(t('print.cutOutSmallCardKeep'))}</p><img class="small" src="${urls[0]}" alt=""></div>`
     : urls.map((u) => `<img class="print-img" src="${u}" alt="">`).join('');
   await Promise.all([...root.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
   document.body.classList.toggle('print-wide', wide);
