@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0B6B4F">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="دوائی کارڈ: ڈاکٹر کی پرچی سے دوا کا تصویری اور آواز والا کارڈ، گھر والوں اور بزرگوں کے لیے۔ سب کچھ صرف اسی فون میں۔">
+  <title>دوائی کارڈ</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دوائی کارڈ">
+  <link rel="preload" href="assets/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a href="#main" id="skip-link" class="skip-link">سیدھا اصل حصے پر جائیں</a>
+  <header id="topbar" class="topbar"></header>
+  <main id="main" tabindex="-1">
+    <div class="boot" role="status"><svg class="boot-logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="22" width="80" height="56" rx="12" fill="#0B6B4F"/><rect x="20" y="34" width="26" height="10" rx="5" fill="#FFC93C"/><rect x="20" y="52" width="26" height="10" rx="5" fill="#B02E74"/><rect x="54" y="34" width="26" height="10" rx="5" fill="#FF8C2B"/><rect x="54" y="52" width="26" height="10" rx="5" fill="#1D2B64"/></svg><p>دوائی کارڈ کھل رہا ہے…</p></div>
+    <noscript><p class="note warn">دوائی کارڈ چلانے کے لیے براؤزر میں جاوا اسکرپٹ چالو کریں۔</p></noscript>
+  </main>
+  <nav id="bottomnav" class="bottomnav" aria-label="اہم حصے" hidden></nav>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <div id="sr-live" class="sr-only" aria-live="assertive"></div>
+  <div id="sheet-root"></div>
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+</body>
+</html>

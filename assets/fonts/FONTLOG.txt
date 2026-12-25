@@ -1,0 +1,16 @@
+FONTLOG for the fonts bundled with Dawai Card
+=============================================
+
+Font: Noto Nastaliq Urdu, version 3.007 (SIL Open Font License 1.1, see OFL.txt)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/nastaliq)
+
+noto-nastaliq-urdu-arabic-400-normal.woff2
+  Unmodified.
+
+noto-nastaliq-urdu-arabic-700-fixed.woff2
+  Modified, 25 December 2026. One number was changed: the advance width of the glyph
+  "HehDoIni.outD2Y" (initial do-chashmi heh before final yeh) from 1500 to 789 units.
+  In the original bold file this width is about twice as wide as the letter, so the word
+  "آدھی" (half, as in half a tablet) showed a gap in the middle. The regular weight has the
+  correct proportion, and the new value keeps the same side spacing as the regular weight.
+  No outlines, other widths or layout rules were changed.

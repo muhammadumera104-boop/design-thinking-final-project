@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Team-verified audio clips bundled with the app. Add a clip only after a second person has listened to it and confirmed it is complete and correct. Entry format: { \"id\": \"<clip id from js/audio.js CLIPS>\", \"file\": \"audio/<clip id>.m4a\", \"verified\": true, \"verifiedBy\": \"<name>\" }. A sentence plays from clips only when every clip in it is verified.",
+  "clips": []
+}

@@ -1,0 +1,10 @@
+# Never upload secrets or local tooling to Vercel.
+.env*
+.git
+.vercel
+.claude
+tools
+node_modules
+*.log
+docs
+*.md

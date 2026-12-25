@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#F4F7F5"/>
+  <rect x="80" y="100" width="240" height="200" rx="16" fill="#FFFFFF" stroke="#14231C" stroke-width="6"/>
+  <rect x="80" y="100" width="240" height="56" rx="16" fill="#FF8C2B" stroke="#14231C" stroke-width="6"/>
+  <g transform="rotate(-30 200 225)">
+    <rect x="140" y="200" width="120" height="50" rx="25" fill="#FFFFFF" stroke="#14231C" stroke-width="6"/>
+    <path d="M200 200 h35 a25 25 0 0 1 0 50 h-35 z" fill="#FF8C2B" stroke="#14231C" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <text x="200" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#14231C">B</text>
+  <rect x="120" y="330" width="160" height="40" rx="20" fill="#1D2B64"/>
+  <text x="200" y="358" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">DEMO</text>
+</svg>
