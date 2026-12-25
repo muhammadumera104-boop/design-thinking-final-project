@@ -4,7 +4,7 @@ import { t, iso, DIR } from './i18n.js';
 import { iconSvg } from './icons.js';
 import { BANDS, ASNEEDED, BAND, fmtDate, careDay, WEEKDAYS, weekday } from './time.js';
 import { doseText, FOOD, TYPE, fmtAmount, ltr, dirOf, medCount, esc } from './util.js';
-import { blobUrl, medName, slotList } from './model.js';
+import { blobUrl, medName, slotList, medLabel } from './model.js';
 import { cardGroups, scheduleNote, daysNote, rowLine } from './carddata.js';
 import { SAFETY, APP_NAME } from './strings.js';
 import qrcode from '../libraries/qrcode-generator/qrcode.js';
@@ -12,8 +12,8 @@ import { stringToBytes } from '../libraries/qrcode-generator/qrcode_UTF8.js';
 
 qrcode.stringToBytes = stringToBytes;
 
-const FONT = '"Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif';
-const C = { green: '#0B6B4F', greenDark: '#064733', ink: '#14231C', muted: '#4A5D54', line: '#CFDAD4', surface: '#F3F7F5', white: '#FFFFFF', danger: '#B3261E', warnBg: '#FFF4D6', warnInk: '#5C4300', pale: '#D9EDE5' };
+const FONT = '"Geist", "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif';
+const C = { green: '#19745A', greenDark: '#123D35', ink: '#202923', muted: '#52625A', line: '#D9E2DB', surface: '#F7F5EF', white: '#FFFFFF', danger: '#B42318', warnBg: '#FBF1DF', warnInk: '#5E4300', pale: '#E7F0E9' };
 
 export async function fontsReady() {
   if (!document.fonts?.load) return;
@@ -175,10 +175,12 @@ export async function drawCard({ patient, meds }) {
   const TX = IN - STRIP - PH - 20 - 24 - 24, LW = 400, RW = TX - LW - 30;
   const m = canvas(10, 10).ctx;
   const lines = (s, size, weight, w) => { m.font = f(size, weight); return wrap(m, s, w, 30); };
-  const NAME = 80, DOSE = 78, FOOD_H = 68, NOTE = 54, PILL = 62, PAD = 26;
+  // Nastaliq needs tall lines; Latin letters do not.
+  const [NAME, DOSE, FOOD_H, NOTE] = DIR === 'rtl' ? [80, 78, 68, 54] : [58, 60, 62, 42];
+  const PILL = 62, PAD = 26;
   const measure = (r) => {
     const rm = ramadan ? r.med.ramadanMeal?.[r.slot] : '';
-    const notes = [r.slot === 'asneeded' && r.dose.when ? t('common.when', { when: r.dose.when }) : '', scheduleNote(r.med), rm ? t('common.ramadan', { x: rm === 'sehri' ? t('common.sehri') : t('common.iftar') }) : ''].filter(Boolean);
+    const notes = [medLabel(r.med), r.slot === 'asneeded' && r.dose.when ? t('common.when', { when: r.dose.when }) : '', scheduleNote(r.med), rm ? t('common.ramadan', { x: rm === 'sehri' ? t('common.sehri') : t('common.iftar') }) : ''].filter(Boolean);
     const lay = (nameW, doseW, noteW) => ({ name: lines(nameOf(r.med), 46, 700, nameW), dose: lines(rowLine(r), 42, 700, doseW), notes: notes.flatMap((n) => lines(n, 30, 400, noteW)) });
     // Two ways to lay out a row; the shorter one is used. Side: food and notes beside the name. Below: under the dose.
     const side = lay(RW, RW, LW), below = lay(TX - (r.label ? 190 : 0), TX, TX);
@@ -269,7 +271,7 @@ export async function drawStickers(meds, copies = 1) {
       const slots = slotList(med);
       const bx = x + 24, bw = sw - 48, bh = 150, by = y + 24;
       if (med.schedule.mode === 'asneeded') {
-        ctx.fillStyle = '#E7F3EE'; rr(ctx, bx, by, bw, bh, 18); ctx.fill();
+        ctx.fillStyle = '#E7F0E9'; rr(ctx, bx, by, bw, bh, 18); ctx.fill();
         ctx.drawImage(await iconImg('asneeded', C.ink), bx + bw - 110, by + 30, 90, 90);
         ctx.font = f(26, 700);
         const asn = `${ASNEEDED.label}: ${firstFit(ctx, [doseText(med.schedule.asneeded), t('print.seeInstructionCard')], bw - 150 - ctx.measureText(`${ASNEEDED.label}: `).width)}`;
@@ -443,7 +445,7 @@ export async function drawWeekly({ patient, days, blank = false }) {
   const order = (r) => BANDS.findIndex((x) => x.key === r.item.slot);
   rows.sort((a, b) => order(a) - order(b) || a.item.start - b.item.start || a.item.med.createdAt - b.item.med.createdAt);
   const hasAsneeded = days.some((d) => d.items.some((i) => i.slot === 'asneeded'));
-  const ticks = { taken: await iconImg('tick-circle', C.green), notnow: await iconImg('pause', '#8A5A00'), missed: await iconImg('close', C.danger) };
+  const ticks = { taken: await iconImg('tick-circle', C.green), notnow: await iconImg('pause', '#946200'), missed: await iconImg('close', C.danger) };
   const pages = [];
   const total = Math.max(1, Math.ceil(rows.length / WEEK_ROWS));
   for (let p = 0; p < total; p++) {

@@ -207,7 +207,7 @@ export async function chooseLanguage() {
   const key = await openSheet({
     title: t('ui.chooseLanguage'),
     body: html`<div class="stack">${LANGUAGES.map((l) => html`<button type="button" class="btn ${l.key === LANG ? 'btn-primary' : 'btn-secondary'} btn-xl btn-wide" data-pick="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.key === LANG ? icon('tick') : ''}<span>${l.label}</span></button>`)}
-      ${note(t('common.voiceStaysUrduEveryLanguage'))}</div>`,
+      <p class="hint">${t('common.voiceStaysUrduEveryLanguage')}</p></div>`,
     onMount: (root, close) => on(root, 'click', '[data-pick]', (e, el) => close(el.dataset.pick)),
   });
   if (key) setLanguage(key);
@@ -292,7 +292,7 @@ export function holdButton(btn, ms, onDone) {
 // ---------- small render helpers ----------
 export const empty = (text, extra = '') => html`<div class="empty">${icon('cards')}<p>${text}</p>${extra}</div>`;
 export const note = (text, kind = 'info', ic = '') => html`<p class="note ${kind}">${ic ? icon(ic) : kind === 'warn' ? icon('warning') : kind === 'danger' ? icon('warning') : icon('help')}<span>${text}</span></p>`;
-export const safety = (text) => html`<p class="note safety" data-pm="6">${icon('shield')}<span>${text}</span></p>`;
+export const safety = (text) => html`<p class="note safety" data-pm="7">${icon('shield')}<span>${text}</span></p>`;
 export function photoImg(url, alt = '', cls = 'thumb') {
   return url ? html`<img class="${cls}" src="${url}" alt="${alt}" loading="lazy" decoding="async">` : '';
 }

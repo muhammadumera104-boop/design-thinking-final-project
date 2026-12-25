@@ -41,13 +41,13 @@ Two phones never update each other. If the son records the morning dose on his p
 ## Audio
 
 - **No team clips are bundled yet** (0 of 105, see `AUDIO_RECORDING_LIST.md`). Until then the app plays the family's recording or an Urdu voice stored on the device. If neither exists, it asks the family to record.
-- Many phones have no Urdu voice. The app does not use a Hindi or English voice instead, and does not use online voices, because they would send the text to another company.
+- Many phones have no Urdu voice. The app does not use a Hindi or English voice for Urdu. Voices that send the text to another company are off until the helper switches them on.
 - Sentences made of clips say صبح، دوپہر، شام، رات, but not an exact time such as 8:15. Clips cannot say written instructions, unusual amounts, or as-needed medicines with a condition.
 - Punjabi, Pashto, Sindhi, Balochi and Saraiki work only as family recordings.
 
 ## Languages
 
-- The screens, prints and pictures exist in Urdu, English and Roman Urdu. **The voice stays Urdu in all three.**
+- The screens, prints and pictures exist in Urdu, English and Roman Urdu. English screens use an English voice; Urdu and Roman Urdu use an Urdu voice.
 - Names, notes and instructions that somebody typed stay exactly as they were typed. A card in English can therefore contain Urdu words.
 - The English and Roman Urdu wording was written for this project. No translator, doctor or pharmacist has checked it.
 - Roman Urdu has no fixed spelling. Some readers may expect other spellings.

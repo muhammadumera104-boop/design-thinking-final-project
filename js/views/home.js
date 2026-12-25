@@ -1,94 +1,93 @@
-import { t, stored } from '../i18n.js';
-import { html, medCount, bdi } from '../util.js';
+// The helper's home: what needs doing now, for whom, and the way to every main task. All numbers come from this phone's records.
+import { t } from '../i18n.js';
+import { html, bdi } from '../util.js';
 import { icon } from '../icons.js';
-import { SAFETY } from '../strings.js';
-import { listPatients, dayPlan, classify, focusOf, medsOf, changeState, stockInfo, DEMO_NOTE } from '../model.js';
-import { recorderName, setActivePatient } from '../state.js';
+import { listPatients } from '../model.js';
+import { recorderName, setActivePatient, setting, activePatientId } from '../state.js';
 import { personName } from '../accounts.js';
-import { BAND, careDay, fmtDate } from '../time.js';
-import { cardHtml, progress, faceOf } from './parts.js';
-import { demoMeds, createDemo } from '../demo.js';
-import { note, safety, on, toast } from '../ui.js';
+import { careDay, fmtDate } from '../time.js';
+import { patientSummary, patientCard } from './parts.js';
+import { steps3 } from './welcome.js';
+import { startPatientMode } from './actions.js';
+import { createDemo } from '../demo.js';
+import { on, toast } from '../ui.js';
+
+const stat = (label, n, href = '', warn = false) => {
+  const inner = html`<dt>${label}</dt><dd>${n}</dd>`;
+  return href ? html`<a class="stat ${warn && n ? 'is-warn' : ''}" href="${href}">${inner}</a>` : html`<div class="stat ${warn && n ? 'is-warn' : ''}">${inner}</div>`;
+};
 
 export default async function home() {
-  const patients = await listPatients();
-  const today = careDay();
-  const summaries = [];
-  for (const p of patients) {
-    const meds = await medsOf(p.id, { all: true });
-    const items = classify(await dayPlan(p.id, today, meds));
-    const f = focusOf(items);
-    let low = 0;
-    for (const m of meds) if (m.status === 'active') { const si = await stockInfo(m); if (si.low || si.out) low += 1; }
-    summaries.push({ p, low, face: await faceOf(p), prog: progress(items), f, drafts: meds.filter((m) => m.status === 'draft' || m.pending).length, due: meds.filter((m) => changeState(m) === 'due').length });
-  }
-  const demoPreview = await cardHtml(demoMeds());
-  const hasDemo = patients.some((p) => p.isDemo);
+  const all = [];
+  for (const p of await listPatients()) all.push(await patientSummary(p));
+  const real = all.filter((s) => !s.p.isDemo);
+  const sum = (k) => all.reduce((n, s) => n + s[k], 0);
+  const main = all.find((s) => s.p.id === activePatientId()) || all[0];
+  const hasDemo = all.some((s) => s.p.isDemo);
+  const demoBtn = html`<button type="button" class="btn btn-secondary" data-act="demo">${icon('play')}<span>${hasDemo ? t('home.openSampleCard') : t('home.trySampleCard')}</span></button>`;
+
+  const todo = [
+    ['g1', '#/create/1', real.length > 0],
+    ['g2', real[0] ? `#/confirm/${real[0].p.id}` : '#/create/1', real.some((s) => s.active) && !real.some((s) => s.drafts)],
+    ['g3', real[0] ? `#/card/${real[0].p.id}` : '#/create/1', real.some((s) => s.voiced)],
+    ['g4', '#/reminders', !!setting('inAppReminders', false) || !!setting('calendarMade', false)],
+    ['g5', '#/backup', !!setting('lastBackupAt', 0)],
+  ];
+  const open = todo.filter((x) => !x[2]).length;
 
   return {
-    title: t('common.dawaiCard'),
+    title: t('nav.home'),
     help: 'home',
     nav: 'home',
-    html: html`<section class="page home">
-      <div class="hello">
-        <h1>${t('home.assalamOAlaikum', { x: recorderName() ? html`${t('home.text', { x: bdi(personName(recorderName())) })}` : '' })}</h1>
-        <p class="sub">${fmtDate(today, { weekday: true })}</p>
-      </div>
+    refresh: 60,
+    html: html`<section class="page wide home">
+      <div class="home-top"><div>
+        <h1>${recorderName() ? t('dash.hello', { name: bdi(personName(recorderName())) }) : t('nav.home')}</h1>
+        <p class="sub">${fmtDate(careDay(), { weekday: true })}</p></div>
+        ${all.length ? html`<a class="btn btn-primary btn-lg" href="#/create/1" data-pm="1,3">${icon('plus')}<span>${t('nav.create')}</span></a>` : ''}</div>
 
-      ${summaries.length ? html`<section class="stack" aria-labelledby="h-today">
-        <h2 id="h-today" class="section-title">${icon('clock')}<span>${t('common.todaysMedicines')}</span></h2>
-        ${summaries.map(({ p, low, face, prog, f, drafts, due }) => html`<article class="card patient-card" data-pm="1">
-          <div class="pc-head">${face}<h3>${bdi(p.name)}${p.isDemo ? html`<span class="pill pill-demo">${t('common.sample')}</span>` : ''}</h3>
-            <span class="count" aria-label="${t('home.todayTaken', { total: prog.total, done: prog.done })}">${t('common.of', { total: prog.total, done: prog.done })}</span></div>
-          <p class="pc-line">${f.now.length ? html`${icon('clock')} ${t('home.now', { medCount: medCount(f.now.length), x: BAND[f.now[0].slot].label })}` : f.next ? html`${icon('clock')} ${t('home.nextMedicine')} ${BAND[f.next.slot].label}` : !prog.total ? t('home.noScheduledMedicineToday') : prog.done === prog.total ? html`${icon('tick-circle')} ${t('home.allTodaysScheduledMedicinesTaken')}` : t('common.noMedicineRightNow')}</p>
-          ${f.late.length ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(f.late.length, true)} ${t('home.notRecorded')}</p>` : ''}
-          ${drafts ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(drafts)} ${t('home.waitingConfirmation')}</p>` : ''}
-          ${low ? html`<p class="pc-line warn-text">${icon('box')} ${low === 1 ? t('home.1MedicineRunningOutRun') : t('home.runningOutRunOut', { medCount: medCount(low) })}</p>` : ''}
-          ${due ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(due, true)} ${t('home.newInstructionStillWrittenOpen')}</p>` : ''}
-          <div class="row wrap">
-            <a class="btn btn-primary" href="#/today/${p.id}" data-pm="3">${icon('list')}<span>${t('common.todaysMedicines')}</span></a>
-            <a class="btn btn-secondary" href="#/card/${p.id}">${icon('cards')}<span>${t('home.card')}</span></a>
-            ${drafts ? html`<a class="btn btn-secondary" href="#/confirm/${p.id}">${icon('tick')}<span>${t('common.confirm')}</span></a>` : ''}
-            ${low ? html`<a class="btn btn-secondary" href="#/stock/${p.id}">${icon('box')}<span>${t('common.stock')}</span></a>` : ''}
-          </div>
-        </article>`)}
-      </section>` : ''}
-
-      <article class="card explain" data-pm="5">
-        <h2>${icon('warning')}<span>${t('common.problem')}</span></h2>
-        <p>${t('home.eldersHomeOftenTakeSeveral')}</p>
-        <h2>${icon('tick-circle')}<span>${t('home.solution')}</span></h2>
-        <p>${t('home.dawaiCardEveryMedicineOwn')}</p>
-      </article>
-
-      <section aria-labelledby="h-steps" data-pm="1,3">
-        <h2 id="h-steps" class="section-title">${icon('list')}<span>${t('home.threeEasySteps')}</span></h2>
-        <ol class="steps3">
-          <li><span class="step-n">1</span>${icon('camera', { cls: 'step-ic' })}<span>${t('home.takePhotoMedicine')}</span></li>
-          <li><span class="step-n">2</span><span class="step-ics">${icon('sunrise', { cls: 'step-ic' })}${icon('moon', { cls: 'step-ic' })}</span><span>${t('home.lookPrescriptionWriteTimeAmount')}</span></li>
-          <li><span class="step-n">3</span>${icon('hand', { cls: 'step-ic' })}<span>${t('home.giveCardPatient')}</span></li>
-        </ol>
-      </section>
-
-      <a class="btn btn-primary btn-xl btn-wide" href="#/create/1" data-pm="1,3">${icon('plus')}<span>${t('common.makeCard')}</span></a>
-      ${safety(SAFETY.notDoctor)}
-
-      <section class="demo stack" aria-labelledby="h-demo">
-        <h2 id="h-demo" class="section-title">${icon('cards')}<span>${t('home.sampleCard')}</span><span class="pill pill-demo">DEMO</span></h2>
-        ${note(stored(DEMO_NOTE), 'warn')}
-        <div class="demo-preview" inert>${demoPreview}</div>
-        <button type="button" class="btn btn-secondary btn-wide" data-act="demo">${icon('play')}<span>${hasDemo ? t('home.openSampleCard') : t('home.trySampleCard')}</span></button>
-      </section>
+      ${all.length ? html`<dl class="stats" data-pm="1">
+          ${stat(t('dash.patients'), all.length, '#/cards')}${stat(t('dash.today'), sum('total'))}${stat(t('dash.taken'), sum('done'))}
+          ${stat(t('dash.left'), sum('left'))}${stat(t('dash.low'), sum('low'), main ? `#/stock/${main.p.id}` : '', true)}${stat(t('dash.expiring'), sum('expiring'), '#/expiry', true)}
+        </dl>
+        <div class="home-grid">
+          <section aria-labelledby="h-today"><h2 id="h-today" class="section-title">${icon('clock')}<span>${t('common.todaysMedicines')}</span></h2>
+            ${all.map((s) => patientCard(s))}</section>
+          <aside>
+            <section class="card" aria-labelledby="h-want"><h2 id="h-want">${t('dash.want')}</h2>
+              <ul class="want" data-pm="3,5">
+                <li><a href="#/today/${main.p.id}">${icon('hand')}<span>${t('dash.w1')}</span><span class="chev">${icon('next')}</span></a></li>
+                <li><a href="#/card/${main.p.id}">${icon('print')}<span>${t('dash.w2')}</span><span class="chev">${icon('next')}</span></a></li>
+                <li><a href="#/report/${main.p.id}">${icon('stethoscope')}<span>${t('dash.w3')}</span><span class="chev">${icon('next')}</span></a></li>
+                <li><a href="#/handover/${main.p.id}">${icon('family')}<span>${t('dash.w4')}</span><span class="chev">${icon('next')}</span></a></li>
+              </ul></section>
+            ${open ? html`<section class="card" aria-labelledby="h-start" data-pm="1,2"><h2 id="h-start">${t('dash.start')}</h2><p class="sub">${t('dash.startLead')}</p>
+              <ol class="todo">${todo.map(([k, href, done]) => html`<li class="${done ? 'is-done' : ''}">${done
+                ? html`<span class="is-done"><span class="mark">${icon('tick')}</span><span>${t(`dash.${k}`)}<span class="sr-only"> (${t('dash.done')})</span></span></span>`
+                : html`<a href="${href}"><span class="mark"></span><span>${t(`dash.${k}`)}</span></a>`}</li>`)}</ol></section>` : ''}
+            ${hasDemo ? '' : html`<section class="card" aria-labelledby="h-demo"><h2 id="h-demo">${t('home.sampleCard')}</h2><p class="sub">${t('land.sampleNote')}</p>${demoBtn}</section>`}
+          </aside>
+        </div>`
+        : html`<section class="first" data-pm="1,5">
+          <div class="first-head"><h2>${t('dash.emptyTitle')}</h2><p class="lead sub">${t('dash.emptyText')}</p>
+            <a class="btn btn-primary btn-xl" href="#/create/1" data-pm="3">${icon('plus')}<span>${t('nav.create')}</span></a></div>
+          ${steps3()}
+          <div class="demo-strip"><div><strong>${t('home.sampleCard')}</strong><p class="sub">${t('land.sampleNote')}</p></div>${demoBtn}</div>
+        </section>`}
     </section>`,
     mount(root) {
-      return on(root, 'click', '[data-act="demo"]', async (e, el) => {
-        el.disabled = true;
-        try {
-          const p = await createDemo();
-          await setActivePatient(p.id);
-          location.hash = `#/card/${p.id}`;
-        } catch (err) { toast(t('home.sampleCouldNotMade'), { kind: 'error' }); el.disabled = false; }
-      });
+      const offs = [
+        on(root, 'click', '[data-give]', (e, el) => startPatientMode(all.find((s) => s.p.id === el.dataset.give).p)),
+        on(root, 'click', '[data-act="demo"]', async (e, el) => {
+          el.disabled = true;
+          try {
+            const p = await createDemo();
+            await setActivePatient(p.id);
+            location.hash = `#/card/${p.id}`;
+          } catch { toast(t('home.sampleCouldNotMade'), { kind: 'error' }); el.disabled = false; }
+        }),
+      ];
+      return () => offs.forEach((f) => f());
     },
   };
 }

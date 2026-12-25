@@ -1,10 +1,14 @@
-# دوائی کارڈ — Dawai Card
+# Dawai Card — دوائی کارڈ
 
-An Urdu-first, visual and voice medicine card for Pakistani households. A family member copies the doctor's prescription into the app, confirms every medicine, and the patient gets a card with the real packet photo, a large dose, food instruction and time colours.
+![First page](docs/screenshots/en-desktop-01-first-page.webp)
+
+A visual and voice medicine card for Pakistani households. A family member copies the doctor's prescription into the app, confirms every medicine, and the patient gets a card with the real packet photo, a large dose, food instruction and time colours.
 
 **Live site:** https://dt-final-project-kappa.vercel.app
 
-The screens can be shown in **Urdu, English or Roman Urdu**; the voice is always Urdu.
+The screens can be shown in **English, Urdu or Roman Urdu**. English screens use an English voice; the other two only a real Urdu voice.
+
+See the [screenshots](docs/screenshots/README.md), the [35 problems](docs/PROBLEMS_SOLVED.md), the [redesign summary](docs/REDESIGN_SUMMARY.md) and the [test report](docs/FUNCTIONAL_TEST_REPORT.md).
 
 It is an installable web app (PWA) in plain HTML, CSS and JavaScript. No npm, no build step, no backend. All patient data stays in the browser of that phone.
 
@@ -46,7 +50,7 @@ Urdu is the language at the first start. The globe button at the top of every sc
 
 - Cards, prints, stickers, pictures and WhatsApp texts follow the chosen language.
 - Names and instructions that the family typed are never translated.
-- The voice stays Urdu.
+- English screens use an English voice; Urdu and Roman Urdu only a real Urdu voice.
 
 ## 2. Test it
 

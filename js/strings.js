@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 
 export const APP_NAME = t('common.dawaiCard');
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0.0';
 
 export const SAFETY = {
   get askBoth() { return t('safety.askBoth'); },
@@ -45,8 +45,8 @@ export const PRINCIPLES = {
   3: { get ur() { return t('principle.3'); }, en: 'Affordance', get text() { return t('principle.3Text'); } },
   4: { get ur() { return t('principle.4'); }, en: 'Consistency', get text() { return t('principle.4Text'); } },
   5: { get ur() { return t('principle.5'); }, en: 'Simplicity', get text() { return t('principle.5Text'); } },
-  6: { get ur() { return t('principle.6'); }, en: 'Error prevention', get text() { return t('principle.6Text'); } },
-  7: { get ur() { return t('principle.7'); }, en: 'Accessibility', get text() { return t('principle.7Text'); } },
+  6: { get ur() { return t('principle.6'); }, en: 'Visual hierarchy', get text() { return t('principle.6Text'); } },
+  7: { get ur() { return t('principle.7'); }, en: 'Error prevention', get text() { return t('principle.7Text'); } },
 };
 
 // "یہ صفحہ کیا ہے؟" — shown and spoken from the top bar on every screen.

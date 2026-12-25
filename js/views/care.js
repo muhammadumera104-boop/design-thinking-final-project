@@ -35,7 +35,7 @@ export async function reminders() {
     back: '#/more',
     html: html`<section class="page">
       <h1>${t('common.reminders')}</h1>
-      <article class="card" data-pm="1,7">
+      <article class="card" data-pm="1,6">
         <h2>${icon('calendar')}<span>${t('care.betterWayAlarmPhonesCalendar')}</span></h2>
         <p>${t('care.makeCalendarFileMedicinesExact')}</p>
         ${note(t('care.noGuaranteeEitherSilentPhone'), 'warn')}
@@ -64,6 +64,7 @@ export async function reminders() {
           const { text, count } = buildICS(p.p, p.meds, { withMedName });
           if (!count) { toast(t('care.noMedicineExactTimeFound')); return; }
           download(new Blob([text], { type: 'text/calendar;charset=utf-8' }), `dawai-card-${today()}.ics`);
+          await setSetting('calendarMade', true);
           toast(t('care.fileAlarmReadyOpenAdd', { count }), { kind: 'ok', timeout: 8000 });
         }
         if (el.dataset.set) {
@@ -278,7 +279,7 @@ export async function ramadan({ params }) {
     back: '#/more',
     html: html`<section class="page">
       <h1>${t('care.ramadanLabels', { name: bdi(patient.name) })}</h1>
-      <p class="note danger" data-pm="6">${icon('warning')}<span>${SAFETY.ramadan}</span></p>
+      <p class="note danger" data-pm="7">${icon('warning')}<span>${SAFETY.ramadan}</span></p>
       <label class="switch big"><input type="checkbox" id="ram-on" ${on1 ? raw('checked') : ''}><span>${t('care.showRamadanLabelsCard')}</span></label>
       ${meds.length ? html`<form id="ram" class="stack">
         <p class="lead">${t('care.putOnlyLabelDoctorTold')}</p>

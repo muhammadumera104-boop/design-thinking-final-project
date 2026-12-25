@@ -75,12 +75,12 @@ export async function deletePatient(id) {
 }
 
 // ---------- medicines ----------
-export const EDIT_FIELDS = ['name', 'type', 'photos', 'gtin', 'schedule', 'food', 'audio', 'details'];
+export const EDIT_FIELDS = ['name', 'labels', 'type', 'photos', 'gtin', 'schedule', 'food', 'audio', 'details'];
 export const blankSlot = () => ({ on: false, amount: null, unit: '', text: '', time: '' });
 export function blankMedicine(patientId) {
   return {
     id: uid(), patientId, status: 'draft', isDemo: false,
-    name: '', type: '', photos: { box: null, blister: null, pill: null }, gtin: '',
+    name: '', labels: {}, type: '', photos: { box: null, blister: null, pill: null }, gtin: '',
     schedule: {
       mode: '', slots: Object.fromEntries(SLOT_KEYS.map((k) => [k, blankSlot()])),
       asneeded: { amount: null, unit: '', text: '', when: '' },
@@ -211,6 +211,8 @@ export function medName(m) {
   const name = (m.name || '').trim();
   return (m.isDemo ? stored(name) : name) || t('record.noNameWritten', { x: TYPE[m.type]?.label || t('common.medicine') });
 }
+/** The name in the other letters, exactly as the helper typed it. Nothing is ever translated or guessed. */
+export const medLabel = (m) => [m.labels?.ur, m.labels?.en].map((x) => (x || '').trim()).filter((x) => x && x !== (m.name || '').trim()).join(' · ');
 const namesOf = (m) => [m.name, m.pending?.name].filter(Boolean);
 export const hasName = (m, name) => namesOf(m).some((x) => normName(x) === normName(name));
 /** Medicines of this patient with the same or a similar name, the same name first. Nothing is ever merged. */

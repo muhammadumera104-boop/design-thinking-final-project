@@ -124,7 +124,7 @@ export default async function confirm({ params, query }) {
       html: html`<section class="page confirm">
         <p class="step-count">${t('confirm.waitingConfirmation', { medCount: medCount(total) })}</p>
         <h1>${t('confirm.medicineStillUnfinished')}</h1>
-        <article class="card cf-card" data-pm="6">
+        <article class="card cf-card" data-pm="7">
           ${await photosHtml(v)}
           <h2 class="cf-name">${bdi(model.medName(v))}</h2>
         </article>
@@ -152,7 +152,7 @@ export default async function confirm({ params, query }) {
       ${safety(t('confirm.holdPrescriptionHandCompareEverything'))}
       ${rxUrl ? html`<button type="button" class="btn btn-secondary btn-wide" data-act="rx">${icon('rx')}<span>${t('common.seePhotoPrescription')}</span></button>` : ''}
       ${model.courseOver(v) ? note(t('common.writtenLastDayPassedMedicine'), 'warn') : ''}
-      <article class="card cf-card" data-pm="6,1">
+      <article class="card cf-card" data-pm="7,1">
         ${await photosHtml(v)}
         <h2 class="cf-name">${bdi(model.medName(v))}${model.instructionChanged(m) ? labelPill('changed') : ''}</h2>
         <p class="cf-type">${icon(TYPE[v.type]?.icon || 'tablet')}<span>${TYPE[v.type]?.label || ''}</span></p>
@@ -173,7 +173,7 @@ export default async function confirm({ params, query }) {
       </article>
       ${isEdit ? html`<div class="card warn-card"><h2>${icon('history')}<span>${t('confirm.whatChangedBeforeNow')}</span></h2>
         ${diffs.length ? html`<ul class="plain">${diffs.map((x) => html`<li>${x}</li>`)}</ul>` : html`<p>${t('confirm.noDifference')}</p>`}</div>` : ''}
-      <div class="confirm-actions" data-pm="3,6">
+      <div class="confirm-actions" data-pm="3,7">
         <button type="button" class="btn btn-primary btn-xl" data-act="ok">${icon('tick')}<span>${t('common.ok')}</span></button>
         <a class="btn btn-secondary btn-xl" href="#/create/review?med=${m.id}">${icon('edit')}<span>${t('common.change')}</span></a>
       </div>

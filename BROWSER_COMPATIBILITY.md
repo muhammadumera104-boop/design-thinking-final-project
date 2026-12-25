@@ -9,6 +9,8 @@
 | Microsoft Edge (Chromium), Windows 11, automated | 320, 360 and 390 px phone sizes, a phone held sideways, 768 px tablet, 1280 px computer; normal and large text; keyboard only; offline; PDF printing; simulated microphone | All screens and flows in `BUTTON_TEST_REPORT.md` |
 | Chromium inside the Claude desktop app | 360×740, by hand | Main flows. Microphone, camera and notifications are blocked there |
 
+Version 2.0 was tested again on 25 December 2026 in Edge and Chromium at 360, 375, 390, 768, 1366 and 1440 px, see `docs/FUNCTIONAL_TEST_REPORT.md`. Firefox and Safari were not run.
+
 ## By feature
 
 | Feature | Chrome / Edge on Android | Samsung Internet | Safari on iPhone (16.4+) | Firefox on Android | If it is missing |

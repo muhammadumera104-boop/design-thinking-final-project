@@ -82,7 +82,7 @@ export async function rxNew({ params }) {
         <label class="field"><span class="field-label">${t('common.doctorsName')}</span><input name="doctorName" dir="auto" maxlength="60"></label>
         <label class="field"><span class="field-label">${t('common.prescriptionDate')}</span><input type="date" name="date" value="${today()}" max="${today()}"></label>
         ${meds.length ? html`<fieldset class="stack"><legend class="field-label">${t('doctor.medicinesAlreadyCardWhatNew')} <span class="req">${t('doctor.neededEveryMedicine')}</span></legend>
-          ${meds.map((m) => html`<div class="card rx-med" data-pm="6">
+          ${meds.map((m) => html`<div class="card rx-med" data-pm="7">
             <div class="med-row flat">${medPhoto(m, photos[m.id])}<div class="med-text"><div class="med-name">${bdi(model.medName(m))}</div><div class="med-dose">${doseSummary(m)}</div></div></div>
             <div class="seg" role="radiogroup" aria-label="${model.medName(m)}">
               ${Object.entries(DECISION).map(([k, d]) => html`<label class="seg-opt seg-${k}"><input type="radio" name="d-${m.id}" value="${k}"><span>${icon(d.icon)}${d.label}</span></label>`)}

@@ -1,7 +1,7 @@
 // Card creation wizard: patient → medicine → dose → food → duration → voice → review.
 // Every value is typed or chosen by the helper. Nothing is prefilled or suggested except today's date.
 import { t, rich, iso, stored } from '../i18n.js';
-import { html, raw, OTHER, normDigits, TYPES, DOSE_UNITS, parseAmount, validAmount, doseWords, unitWord, FOOD, PURPOSES, STORAGE, LANGS, normName, debounce, countableUnit, amountInput, howMany, bdi } from '../util.js';
+import { html, raw, OTHER, normDigits, TYPES, DOSE_UNITS, parseAmount, validAmount, doseWords, unitWord, FOOD, PURPOSES, STORAGE, LANGS, normName, debounce, countableUnit, amountInput, howMany, bdi, dirOf } from '../util.js';
 import { icon } from '../icons.js';
 import { BANDS, BAND, ASNEEDED, today, isTime, dayPart, WEEKDAYS } from '../time.js';
 import * as model from '../model.js';
@@ -93,12 +93,15 @@ async function photoTiles(values) {
   }
   return out;
 }
+const labelTitle = (name) => (name && dirOf(name) === 'rtl' ? t('create2.labelEn') : t('create2.label'));
 async function step2(s) {
   const v = s.values;
-  return html`<div class="photo-grid" data-pm="3,7">${await photoTiles(v)}</div>
+  return html`<div class="photo-grid" data-pm="3,6">${await photoTiles(v)}</div>
     ${note(SAFETY.photoNotRead)}
     <label class="field"><span class="field-label">${t('create.medicineName')} <span class="hint-inline">${t('create.optionalIfPhoto')}</span></span>
       <input name="name" dir="auto" maxlength="80" value="${v.name || ''}" autocomplete="off"><span class="hint">${t('create.writeBoxUrduEnglish')}</span></label>
+    <label class="field"><span class="field-label" data-label-title>${labelTitle(v.name)}</span>
+      <input name="label" dir="auto" maxlength="80" value="${v.labels?.ur || v.labels?.en || ''}" autocomplete="off"><span class="hint">${t('create2.labelHint')}</span></label>
     <fieldset class="choice-grid types" data-pm="3"><legend class="field-label">${t('create.typeMedicine')} <span class="req">${t('create.required')}</span></legend>
       ${TYPES.map((t) => choice('type', t.key, t.label, t.icon, v.type === t.key))}
     </fieldset>`;
@@ -192,7 +195,7 @@ async function step6(s, hasUrdu) {
   return html`<p class="lead">${t('create.sayOwnVoiceWhichMedicine')}</p>
     <label class="field"><span class="field-label">${t('create.languageRecording')}</span>
       <select name="lang">${Object.entries(LANGS).map(([k, l]) => html`<option value="${k}" ${(a?.lang || s.lang || 'ur') === k ? raw('selected') : ''}>${l}</option>`)}</select></label>
-    ${recorderSupported() ? html`<div id="rec-box" data-pm="2,7"></div>` : note(t('create.browserCannotRecordVoiceUse'), 'warn')}
+    ${recorderSupported() ? html`<div id="rec-box" data-pm="2,6"></div>` : note(t('create.browserCannotRecordVoiceUse'), 'warn')}
     ${hasUrdu ? note(t('create.phoneUrduVoiceIfNo')) : note(t('create.phoneNoUrduVoiceRecording'), 'warn')}`;
 }
 async function review(s, patient) {
@@ -260,6 +263,8 @@ function collect(step, form, s) {
   }
   if (step === '2') {
     v.name = val(form, 'name').trim();
+    const label = val(form, 'label').trim();
+    v.labels = label ? { [dirOf(label) === 'rtl' ? 'ur' : 'en']: label } : {};
     const type = radioVal(form, 'type');
     if (type && type !== v.type) {
       const u = DOSE_UNITS[type][0];
@@ -442,6 +447,7 @@ export default async function wizard({ params, query }) {
           const pv = form.querySelector(`#pv-${key}`);
           if (pv) pv.textContent = previewText(t.value, unit);
         }
+        if (t.name === 'name') form.querySelector('[data-label-title]').textContent = labelTitle(t.value);
         if (t.name?.startsWith('time-')) timeWarn(t);
         autosave();
       });

@@ -97,7 +97,7 @@ export async function stock({ params }) {
       ${note(t('stock.whenDoseRecordedStockGoes'))}
       ${meds.length ? meds.map((m) => {
         const si = infos[m.id];
-        return html`<article class="card stock-card ${si.out ? 'is-out' : si.low ? 'is-low' : ''}" data-med="${m.id}" data-pm="1,6">
+        return html`<article class="card stock-card ${si.out ? 'is-out' : si.low ? 'is-low' : ''}" data-med="${m.id}" data-pm="1,7">
           <div class="med-row flat">${medPhoto(m, photos[m.id])}<div class="med-text"><div class="med-name">${bdi(model.medName(m))}</div>
             ${si.tracked ? html`<div class="big-num">${t('common.left', { remaining: fmtAmount(si.remaining), unit: unitLabel(si.unit, si.remaining) })}</div>
               ${si.daysLeft !== null ? html`<div class="${si.low || si.out ? 'warn-text' : ''}">${stockPhrase(si)}</div>${si.enough ? '' : html`<div class="hint">${t('stock.calculation', { x: m.schedule.freq === 'weekdays' ? t('stock.dailyAverage') : t('common.everyDay'), perDay: fmtAmount(si.perDay), unit: unitLabel(si.unit, si.perDay) })}</div>`}` : html`<div class="hint">${t('stock.dailyUseCannotEstimatedCorrect')}</div>`}`
@@ -247,7 +247,7 @@ export async function scan() {
     back: homeOf(),
     html: html`<section class="page">
       <h1>${t('common.barcodeBox')}</h1>
-      <p class="note danger" data-pm="6">${icon('warning')}<span>${t('stock.checkWhetherGenuineFakeSee', { x: SAFETY.barcodeNotProof })} <a class="link" href="#/verify">${t('stock.officialSources')}</a> ${t('stock.page')}</span></p>
+      <p class="note danger" data-pm="7">${icon('warning')}<span>${t('stock.checkWhetherGenuineFakeSee', { x: SAFETY.barcodeNotProof })} <a class="link" href="#/verify">${t('stock.officialSources')}</a> ${t('stock.page')}</span></p>
       ${usable ? html`<div class="stack">
           <div class="scan-box"><video id="scan-video" playsinline muted aria-label="${t('stock.camera')}"></video><div class="scan-frame" aria-hidden="true"></div></div>
           <div class="row wrap">
@@ -276,7 +276,7 @@ export async function scan() {
         for (const p of patients) for (const m of await model.medsOf(p.id)) all.push({ p, m });
         const matches = g.gtin ? all.filter(({ m }) => m.gtin && m.gtin === g.gtin) : [];
         const e = g.expiry ? expiryInfo(g.expiry) : null;
-        resBox.innerHTML = String(html`<article class="card" data-pm="2,6">
+        resBox.innerHTML = String(html`<article class="card" data-pm="2,7">
           <h2>${icon('barcode')}<span>${t('stock.writtenBarcode')}</span></h2>
           <dl class="kv">
             <dt>GTIN</dt><dd><bdi dir="ltr">${g.gtin || '—'}</bdi></dd>
@@ -355,7 +355,7 @@ export async function verify() {
     back: homeOf(),
     html: html`<section class="page">
       <h1>${t('stock.medicineGenuineNot')}</h1>
-      <p class="note danger" data-pm="6">${icon('warning')}<span>${t('stock.appNotCallAnyMedicine', { x: SAFETY.barcodeNotProof })}</span></p>
+      <p class="note danger" data-pm="7">${icon('warning')}<span>${t('stock.appNotCallAnyMedicine', { x: SAFETY.barcodeNotProof })}</span></p>
       <article class="card">
         <h2>${icon('shield')}<span>${t('stock.officialSources')}</span></h2>
         <ul class="plain links">

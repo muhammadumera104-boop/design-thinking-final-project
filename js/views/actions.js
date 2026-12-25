@@ -1,5 +1,5 @@
 // Card actions shared by several screens: give to patient, print, WhatsApp share, listen.
-import { t } from '../i18n.js';
+import { t, LANG } from '../i18n.js';
 import { html, bdi } from '../util.js';
 import { setSetting, getSession } from '../state.js';
 import { currentMeds, medsOf, waitingMeds, changeState, medName } from '../model.js';
@@ -30,7 +30,7 @@ export async function startPatientMode(patient) {
     cancel: t('common.notNow'),
   });
   if (!ok) return;
-  await setSetting('patientMode', { active: true, patientId: patient.id, startedBy: getSession()?.email || '', at: Date.now() });
+  await setSetting('patientMode', { active: true, patientId: patient.id, lang: LANG, startedBy: getSession()?.email || '', at: Date.now() });
   location.hash = '#/patient';
 }
 

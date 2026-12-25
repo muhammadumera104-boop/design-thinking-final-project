@@ -15,16 +15,16 @@ const hex = (h, a = 1) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 
 // Shapes in a 0..1 square. Morning sits on the right because the app reads right to left.
 function shapes({ maskable }) {
   const s = [];
-  if (maskable) s.push({ t: 'rect', x0: 0, y0: 0, x1: 1, y1: 1, r: 0, c: hex('#0B6B4F') });
-  else s.push({ t: 'rect', x0: 0, y0: 0, x1: 1, y1: 1, r: 0.22, c: hex('#0B6B4F') });
+  if (maskable) s.push({ t: 'rect', x0: 0, y0: 0, x1: 1, y1: 1, r: 0, c: hex('#19745A') });
+  else s.push({ t: 'rect', x0: 0, y0: 0, x1: 1, y1: 1, r: 0.22, c: hex('#19745A') });
   const k = maskable ? 0.78 : 1; // keep the art inside the maskable safe zone
   const T = (v) => 0.5 + (v - 0.5) * k;
   s.push({ t: 'rect', x0: T(0.16), y0: T(0.22), x1: T(0.84), y1: T(0.78), r: 0.085 * k, c: hex('#FFFFFF') });
   const dots = [['#FFC93C', 0.705], ['#FF8C2B', 0.565], ['#B02E74', 0.425], ['#1D2B64', 0.285]];
   for (const [c, x] of dots) s.push({ t: 'circle', cx: T(x), cy: T(0.37), r: 0.058 * k, c: hex(c) });
-  s.push({ t: 'cap', ax: T(0.47), ay: T(0.535), bx: T(0.705), by: T(0.535), r: 0.024 * k, c: hex('#14231C') });
+  s.push({ t: 'cap', ax: T(0.47), ay: T(0.535), bx: T(0.705), by: T(0.535), r: 0.024 * k, c: hex('#202923') });
   s.push({ t: 'cap', ax: T(0.55), ay: T(0.64), bx: T(0.705), by: T(0.64), r: 0.024 * k, c: hex('#8DA79A') });
-  s.push({ t: 'circle', cx: T(0.325), cy: T(0.6), r: 0.085 * k, c: hex('#0B6B4F') });
+  s.push({ t: 'circle', cx: T(0.325), cy: T(0.6), r: 0.085 * k, c: hex('#19745A') });
   s.push({ t: 'cap', ax: T(0.285), ay: T(0.6), bx: T(0.315), by: T(0.632), r: 0.016 * k, c: hex('#FFFFFF') });
   s.push({ t: 'cap', ax: T(0.315), ay: T(0.632), bx: T(0.37), by: T(0.568), r: 0.016 * k, c: hex('#FFFFFF') });
   return s;

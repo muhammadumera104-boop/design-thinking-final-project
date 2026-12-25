@@ -7,7 +7,7 @@ import * as model from '../model.js';
 import { SAFETY } from '../strings.js';
 import { recorderName } from '../state.js';
 import { toast, note, safety, on, confirmSheet, copyText, rerender } from '../ui.js';
-import { medRowInner, photoMap, statusBadge, recordText, progress, stockPhrase, changeNote, lastUse, lastUseText } from './parts.js';
+import { medRowInner, dayStrip, photoMap, statusBadge, recordText, progress, stockPhrase, changeNote, lastUse, lastUseText } from './parts.js';
 import { takeItem, notNowItem, missedItem, undoRecord } from './doseactions.js';
 import { startPatientMode } from './actions.js';
 import { keepForm } from '../keepform.js';
@@ -36,7 +36,7 @@ function itemRow(i, url, cd, last) {
     <div class="med-row flat">${medRowInner({ ...i, med: i.v || i.med }, url)}</div>
     ${recs.length ? html`<ul class="plain records">${recs.map((r) => html`<li>${recordText(r, i.dose)} <button type="button" class="btn btn-ghost btn-sm" data-undo="${r.id}">${icon('undo')}<span>${t('common.undo')}</span></button></li>`)}</ul>` : ''}
     ${last !== undefined && !recs.length ? html`<p class="med-note">${icon('history')}<span>${lastUseText(last)}</span></p>` : ''}
-    ${acts.length ? html`<div class="row wrap ti-acts" data-pm="3,6">${acts}</div>` : ''}
+    ${acts.length ? html`<div class="row wrap ti-acts" data-pm="3,7">${acts}</div>` : ''}
   </article>`;
 }
 
@@ -66,7 +66,7 @@ export async function todayView({ params, query }) {
     nav: 'cards',
     back: `#/card/${patient.id}`,
     refresh: day === cd ? 60 : 0,
-    html: html`<section class="page today">
+    html: html`<section class="page wide today">
       <div class="page-head"><h1>${bdi(patient.name)}</h1>
         <p class="sub">${dayTitle(day, cd)}</p></div>
       <nav class="day-nav" aria-label="${t('today.changeDay')}">
@@ -75,6 +75,14 @@ export async function todayView({ params, query }) {
         <a class="btn btn-ghost btn-sm" href="${dayLink(addDays(day, 1))}"><span>${t('today.nextDay')}</span>${icon('next')}</a>
       </nav>
       ${day >= cd ? changeNote(meds, { links: true }) : ''}
+      <div class="split"><div>
+        ${day <= cd && prog.total ? dayStrip(items) : ''}
+      ${groups.length ? groups.map(([key, title, ic, list]) => html`<section class="today-group g-${key}" aria-labelledby="tg-${key}">
+        <h2 id="tg-${key}" class="section-title">${icon(ic)}<span>${title}</span><span class="count">${list.length}</span></h2>
+        ${key === 'late' ? note(SAFETY.missed, 'warn') : ''}
+        ${list.map((i) => itemRow(i, photos[i.med.id], cd, lastUses[i.key]))}
+      </section>`) : html`<div class="empty">${icon('calendar')}<p>${t('today.noMedicineDay')}</p></div>`}
+      </div><aside>
       ${day <= cd && prog.total ? html`<div class="progress-box" data-pm="1,2" role="status">
         <span class="big-num">${t('common.of', { total: prog.total, done: prog.done })}</span><span>${t('today.plannedMedicinesTaken', { x: day === cd ? t('common.today') : t('today.day') })}</span>
         <span class="bar" aria-hidden="true"><span style="width:${prog.total ? Math.round((prog.done / prog.total) * 100) : 0}%"></span></span>
@@ -82,12 +90,8 @@ export async function todayView({ params, query }) {
       ${day === cd ? html`<div class="row wrap">
         <button type="button" class="btn btn-primary" data-act="give">${icon('hand')}<span>${t('common.givePatient')}</span></button>
         <a class="btn btn-secondary" href="#/handover/${patient.id}">${icon('family')}<span>${t('common.handOver')}</span></a></div>` : ''}
-      ${groups.length ? groups.map(([key, title, ic, list]) => html`<section class="today-group g-${key}" aria-labelledby="tg-${key}">
-        <h2 id="tg-${key}" class="section-title">${icon(ic)}<span>${title}</span><span class="count">${list.length}</span></h2>
-        ${key === 'late' ? note(SAFETY.missed, 'warn') : ''}
-        ${list.map((i) => itemRow(i, photos[i.med.id], cd, lastUses[i.key]))}
-      </section>`) : html`<div class="empty">${icon('calendar')}<p>${t('today.noMedicineDay')}</p></div>`}
-      ${safety(SAFETY.notDoctor)}
+        ${safety(SAFETY.notDoctor)}
+      </aside></div>
     </section>`,
     mount(root) {
       return on(root, 'click', '[data-act], [data-undo]', async (e, el) => {

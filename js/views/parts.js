@@ -1,10 +1,10 @@
 // Shared HTML pieces for medicines and cards.
 import { t, rich, iso } from '../i18n.js';
 import { personName } from '../accounts.js';
-import { html, FOOD, TYPE, REASONS, doseText, bdi } from '../util.js';
+import { html, FOOD, TYPE, REASONS, doseText, bdi, medCount } from '../util.js';
 import { icon } from '../icons.js';
-import { BAND, fmtClock, fmtWhen, fmtDate, careDay } from '../time.js';
-import { blobUrl, medName, changeState, instructionChanged, dayPlan, classify, dosesOfMed } from '../model.js';
+import { BANDS, BAND, fmtClock, fmtWhen, fmtDate, careDay, expiryInfo } from '../time.js';
+import { blobUrl, medName, medLabel, changeState, instructionChanged, dayPlan, classify, dosesOfMed, medsOf, focusOf, stockInfo, courseOver } from '../model.js';
 import { cardGroups, scheduleNote, rowLine } from '../carddata.js';
 import { SAFETY } from '../strings.js';
 import { openSheet, note, empty } from '../ui.js';
@@ -43,7 +43,7 @@ export function labelPill(kind) {
 export function changeNote(meds, { links = false } = {}) {
   const list = meds.filter(changeState);
   if (!list.length) return '';
-  return html`<div class="note danger change-note" role="note" data-pm="6">${icon('warning')}<div>
+  return html`<div class="note danger change-note" role="note" data-pm="7">${icon('warning')}<div>
     <p>${rich('dose.instructionChangingUntilNewOne', { x: list.length === 1 ? t('dose.medicine2') : t('dose.medicines') })}</p>
     <ul class="plain">${list.map((m) => {
       const due = changeState(m) === 'due';
@@ -56,7 +56,7 @@ export function changeNote(meds, { links = false } = {}) {
 export function extrasNote(meds) {
   const list = meds.filter((m) => m.status === 'active' && m.pending && !instructionChanged(m));
   if (!list.length) return '';
-  return html`<a class="note link-note" href="#/confirm/${list[0].patientId}" data-pm="6">${icon('tick')}<span>${t('dose.newPhotoVoiceDetailWaiting', { name: list.map((m, i) => html`${i ? t('common.comma') + ' ' : ''}${bdi(medName(m))}`) })}</span></a>`;
+  return html`<a class="note link-note" href="#/confirm/${list[0].patientId}" data-pm="7">${icon('tick')}<span>${t('dose.newPhotoVoiceDetailWaiting', { name: list.map((m, i) => html`${i ? t('common.comma') + ' ' : ''}${bdi(medName(m))}`) })}</span></a>`;
 }
 export function foodLine(food) {
   const f = FOOD[food] || FOOD.none;
@@ -88,8 +88,9 @@ export function medRowInner(row, url, { ramadan = false, status = null } = {}) {
   const sn = scheduleNote(row.med);
   return html`${medPhoto(row.med, url)}
     <div class="med-text">
-      <div class="med-name">${bdi(medName(row.med))}${changeState(row.med) ? html`<span class="pill pill-due">${t('dose.instructionChanging')}</span>` : labelPill(row.label)}</div>
       <div class="med-dose">${rowLine(row)}</div>
+      <div class="med-name">${bdi(medName(row.med))}${changeState(row.med) ? html`<span class="pill pill-due">${t('dose.instructionChanging')}</span>` : labelPill(row.label)}</div>
+      ${medLabel(row.med) ? html`<div class="med-label">${bdi(medLabel(row.med))}</div>` : ''}
       ${row.slot === 'asneeded' && row.dose?.when ? html`<div class="med-note">${t('common.when', { when: row.dose.when })}</div>` : ''}
       ${foodLine(row.med.food)}
       ${sn ? html`<div class="med-note">${sn}</div>` : ''}
@@ -107,7 +108,7 @@ export async function cardHtml(meds, { links = false, ramadan = false, status = 
   const groups = cardGroups(meds);
   const photos = await photoMap(meds);
   if (!groups.length) return html`<div class="empty">${icon('cards')}<p>${t('common.noConfirmedMedicineYet')}</p></div>`;
-  return html`<div class="card-view">${groups.map((g) => html`<section class="band-group" aria-label="${g.band.label}">
+  return html`<div class="card-view cols">${groups.map((g) => html`<section class="band-group" aria-label="${g.band.label}">
     ${bandHead(g.band)}
     <div class="band-rows">${g.rows.map((r) => medRow(r, photos[r.med.id], { href: links ? `#/med/${r.med.id}` : '', ramadan, status }))}</div>
   </section>`)}</div>`;
@@ -152,3 +153,66 @@ export function stockPhrase(si) {
   return si.daysLeft < 1 ? t('dose.medicineLeftLessThanOne') : t('dose.medicineLeftAboutDay', { daysLeft: si.daysLeft });
 }
 export { fmtClock };
+
+// ---------- the day at a glance ----------
+const SLOT_STATE = {
+  none: ['', 'dash.sNone'], now: ['clock', 'dash.sNow'], late: ['warning', 'dash.sLate'], later: ['clock', 'dash.sLater'],
+  done: ['tick', 'dash.sDone'], notnow: ['pause', 'common.notNow'], missed: ['close', 'common.notTaken'],
+};
+function slotState(items) {
+  if (!items.length) return 'none';
+  for (const k of ['now', 'late', 'later']) if (items.some((i) => i.when === k)) return k;
+  if (items.every((i) => i.status === 'taken')) return 'done';
+  return items.some((i) => i.status === 'notnow') ? 'notnow' : 'missed';
+}
+/** Morning, afternoon, evening and night with what happened to each. Same colours and signs as the card. */
+export function dayStrip(items) {
+  return html`<ul class="daystrip" aria-label="${t('dash.dayTitle')}" data-pm="1,4">${BANDS.map((b) => {
+    const st = slotState(items.filter((i) => i.slot === b.key && !i.extra));
+    const [ic, label] = SLOT_STATE[st];
+    return html`<li class="ds is-${st}" style="${bandStyle(b)}">${icon(b.icon)}<strong>${b.label}</strong><span class="ds-st">${ic ? icon(ic) : ''}<span>${t(label)}</span></span></li>`;
+  })}</ul>`;
+}
+/** Everything the overview screens say about one patient, counted from the records. */
+export async function patientSummary(p) {
+  const meds = await medsOf(p.id, { all: true });
+  const items = classify(await dayPlan(p.id, careDay(), meds));
+  const planned = items.filter((i) => i.slot !== 'asneeded' && !i.extra);
+  let low = 0, expiring = 0;
+  for (const m of meds) {
+    if (m.status !== 'active') continue;
+    const si = await stockInfo(m);
+    if (si.low || si.out) low += 1;
+    expiring += (m.packages || []).filter((k) => { const e = expiryInfo(k.expiry); return e?.expired || e?.soon; }).length;
+  }
+  return {
+    p, items, focus: focusOf(items), low, expiring, face: await faceOf(p),
+    total: planned.length, done: planned.filter((i) => i.status === 'taken').length, left: planned.filter((i) => ['now', 'late', 'later'].includes(i.when)).length,
+    active: meds.filter((m) => m.status === 'active' && !courseOver(m)).length,
+    drafts: meds.filter((m) => m.status === 'draft' || m.pending).length,
+    due: meds.filter((m) => changeState(m) === 'due').length,
+    voiced: meds.some((m) => m.audio?.blobId),
+  };
+}
+export function patientCard({ p, items, focus: f, low, face, total, done, drafts, due }) {
+  const now = f.now.length ? t('home.now', { medCount: medCount(f.now.length), x: BAND[f.now[0].slot].label })
+    : f.next ? `${t('home.nextMedicine')} ${BAND[f.next.slot].label}` : !total ? t('home.noScheduledMedicineToday') : done === total ? t('home.allTodaysScheduledMedicinesTaken') : t('common.noMedicineRightNow');
+  const attention = [
+    f.late.length && ['warning', `#/today/${p.id}`, html`${medCount(f.late.length, true)} ${t('home.notRecorded')}`],
+    drafts && ['tick', `#/confirm/${p.id}`, html`${medCount(drafts)} ${t('home.waitingConfirmation')}`],
+    due && ['edit', `#/card/${p.id}`, html`${medCount(due, true)} ${t('home.newInstructionStillWrittenOpen')}`],
+    low && ['box', `#/stock/${p.id}`, low === 1 ? t('home.1MedicineRunningOutRun') : t('home.runningOutRunOut', { medCount: medCount(low) })],
+  ].filter(Boolean);
+  return html`<article class="card patient-card" data-pm="1,6">
+    <div class="pc-head">${face || html`<span class="face-ph">${icon('user')}</span>`}<h3>${bdi(p.name)}${p.isDemo ? html`<span class="pill pill-demo">${t('common.sample')}</span>` : ''}</h3>
+      <span class="count" aria-label="${t('home.todayTaken', { total, done })}">${t('common.of', { total, done })}</span></div>
+    <p class="pc-now">${icon(total && done === total ? 'tick-circle' : 'clock')}<span>${now}</span></p>
+    ${dayStrip(items)}
+    ${attention.length ? html`<ul class="attention" aria-label="${t('dash.attention')}">${attention.map(([ic, href, text]) => html`<li><a href="${href}">${icon(ic)}<span>${text}</span></a></li>`)}</ul>` : ''}
+    <div class="row wrap">
+      <a class="btn btn-primary" href="#/today/${p.id}" data-pm="3">${icon('list')}<span>${t('common.todaysMedicines')}</span></a>
+      <a class="btn btn-secondary" href="#/card/${p.id}">${icon('cards')}<span>${t('home.card')}</span></a>
+      <button type="button" class="btn btn-ghost" data-give="${p.id}">${icon('hand')}<span>${t('common.givePatient')}</span></button>
+    </div>
+  </article>`;
+}

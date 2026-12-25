@@ -1,7 +1,7 @@
 // Dawai Card service worker: the whole app works offline after the first visit.
 // The VERSION and SHELL list between the stamp markers are written by tools/stamp-sw.mjs.
 // @stamp-start
-const VERSION = 'b5850db97854';
+const VERSION = 'dbcb7a6e3699';
 const SHELL = [
   "./",
   "index.html",
@@ -9,6 +9,7 @@ const SHELL = [
   "app.js",
   "manifest.json",
   "js/accounts.js",
+  "js/art.js",
   "js/audio.js",
   "js/backup.js",
   "js/canvas.js",
@@ -20,10 +21,13 @@ const SHELL = [
   "js/keepform.js",
   "js/lang/en.js",
   "js/lang/ro.js",
+  "js/lang/ur.js",
   "js/maintenance.js",
   "js/medcheck.js",
   "js/media.js",
   "js/model.js",
+  "js/problems.js",
+  "js/raw.js",
   "js/reminders.js",
   "js/state.js",
   "js/strings.js",
@@ -43,17 +47,21 @@ const SHELL = [
   "js/views/more.js",
   "js/views/parts.js",
   "js/views/patient.js",
+  "js/views/problems.js",
   "js/views/roles.js",
   "js/views/safety.js",
   "js/views/settings.js",
   "js/views/today.js",
+  "js/views/welcome.js",
   "js/views/wizard.js",
   "js/zip.js",
   "libraries/qrcode-generator/LICENSE.txt",
   "libraries/qrcode-generator/qrcode.js",
   "libraries/qrcode-generator/qrcode_UTF8.js",
   "assets/fonts/FONTLOG.txt",
+  "assets/fonts/OFL-Geist.txt",
   "assets/fonts/OFL.txt",
+  "assets/fonts/geist-latin-wght-normal.woff2",
   "assets/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2",
   "assets/fonts/noto-nastaliq-urdu-arabic-700-fixed.woff2",
   "assets/img/demo-bottle-c.svg",

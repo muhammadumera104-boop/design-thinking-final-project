@@ -8,7 +8,7 @@ export const BANDS = [
   { key: 'evening', get label() { return t('sign.evening'); }, icon: 'sunset', start: '16:00', color: '#B02E74', ink: '#FFFFFF' },
   { key: 'night', get label() { return t('sign.night'); }, icon: 'moon', start: '20:00', color: '#1D2B64', ink: '#FFFFFF' },
 ];
-export const ASNEEDED = { key: 'asneeded', get label() { return t('common.needed'); }, icon: 'asneeded', color: '#E7F3EE', ink: '#14231C' };
+export const ASNEEDED = { key: 'asneeded', get label() { return t('common.needed'); }, icon: 'asneeded', color: '#E7F0E9', ink: '#202923' };
 export const SLOT_KEYS = BANDS.map((b) => b.key);
 export const BAND = Object.fromEntries([...BANDS, ASNEEDED].map((b) => [b.key, b]));
 

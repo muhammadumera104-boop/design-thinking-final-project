@@ -10,7 +10,7 @@ import { setting, setSetting, getSession, clearSession, role, isHelper, recorder
 import { ACCOUNTS, ROLE_INFO, ROLE_ORDER, personName } from '../accounts.js';
 import { toast, note, safety, on, confirmSheet, formSheet, openSheet, download, rerender, busy, isDeleteWord, languageSeg } from '../ui.js';
 import { exportBackup, readBackup, restoreBackup, STORE_LABELS } from '../backup.js';
-import { clipStatus, mountRecorder, stopAll } from '../audio.js';
+import { clipStatus, mountRecorder, stopAll, deviceVoice, onlineVoiceExists, speakText } from '../audio.js';
 import { createDemo } from '../demo.js';
 import { startReminders } from '../reminders.js';
 import { zipFiles } from '../zip.js';
@@ -25,24 +25,32 @@ export async function settings() {
   const info = await model.storageInfo();
   const size = setting('textSize', 'normal');
   const pm = !!setting('projectMode', false);
+  const voice = await deviceVoice(), online = await onlineVoiceExists();
   return {
     title: t('common.settings'),
     help: 'settings',
-    nav: helper ? 'more' : false,
-    back: helper ? '#/more' : homeOf(),
-    html: html`<section class="page">
+    nav: helper ? 'settings' : false,
+    back: helper ? null : homeOf(),
+    html: html`<section class="page wide">
       <h1>${t('common.settings')}</h1>
-      <article class="card stack">
+      <div class="set-cols"><article class="card stack">
         <h2>${icon('globe')}<span>${t('common.language')}</span></h2>
         ${languageSeg()}
         <p class="hint">${t('common.voiceStaysUrduEveryLanguage')}</p>
       </article>
       <article class="card stack">
         <h2>${icon('eye')}<span>${t('settings.textSize')}</span></h2>
-        <div class="seg" role="radiogroup" aria-label="${t('settings.textSize')}" data-pm="7">
+        <div class="seg" role="radiogroup" aria-label="${t('settings.textSize')}" data-pm="6">
           <label class="seg-opt"><input type="radio" name="size" value="normal" ${size !== 'large' ? raw('checked') : ''}><span>${t('settings.normal')}</span></label>
           <label class="seg-opt"><input type="radio" name="size" value="large" ${size === 'large' ? raw('checked') : ''}><span class="big-a">${t('settings.large')}</span></label>
         </div>
+      </article>
+      <article class="card stack">
+        <h2>${icon('speaker')}<span>${t('online.title')}</span></h2>
+        <p>${voice ? html`${icon('tick-circle')} ${t('online.have', { name: voice.name })}` : html`${icon('warning')} ${t('online.none')}`}</p>
+        ${online ? html`<label class="switch"><input type="checkbox" id="onlineVoice" ${setting('onlineVoice', false) ? raw('checked') : ''}><span>${t('online.allow')}</span></label><p class="hint">${t('online.explain')}</p>` : ''}
+        ${voice ? html`<button type="button" class="btn btn-secondary" data-act="voice">${icon('speaker')}<span>${t('online.test')}</span></button>` : ''}
+        <p class="hint">${t('online.order')}</p>
       </article>
       <article class="card stack">
         <h2>${icon('grid')}<span>${t('settings.projectMode')}</span></h2>
@@ -72,13 +80,14 @@ export async function settings() {
       <article class="card stack">
         <h2>${icon('eye')}<span>${t('settings.whoSeeInformation')}</span></h2>
         <ul class="plain">${SAFETY.sharedPhone.map((t) => html`<li>${t}</li>`)}</ul>
-      </article>
+      </article></div>
       ${safety(SAFETY.privacy)}
       <p class="hint center">${t('settings.dawaiCardVersion', { APP_VERSION })}</p>
     </section>`,
     mount(root) {
       root.addEventListener('change', async (e) => {
         if (e.target.name === 'size') { await setSetting('textSize', e.target.value); applyPrefs(); toast(t('settings.textSizeChanged'), { kind: 'ok' }); }
+        if (e.target.id === 'onlineVoice') { await setSetting('onlineVoice', e.target.checked); toast(t('common.saved'), { kind: 'ok' }); rerender(); }
         if (e.target.id === 'pm') { await setSetting('projectMode', e.target.checked); applyPrefs(); toast(e.target.checked ? t('settings.projectMode2') : t('settings.projectModeOff'), { kind: 'ok' }); }
       });
       root.querySelector('#nm')?.addEventListener('submit', async (e) => {
@@ -87,6 +96,7 @@ export async function settings() {
         toast(t('settings.nameSaved'), { kind: 'ok' });
       });
       return on(root, 'click', '[data-act]', async (e, el) => {
+        if (el.dataset.act === 'voice') speakText('help-settings');
         if (el.dataset.act === 'persist') {
           const ok = await model.persistStorage();
           toast(ok ? t('settings.dataNowKeptSafe') : t('settings.browserNotAllowInstallApp'), { kind: ok ? 'ok' : 'error', timeout: 8000 });
@@ -110,8 +120,8 @@ const PRINCIPLE_WHERE = {
   get 3() { return t('settings.pictureWordEveryButtonSigns'); },
   get 4() { return t('settings.coloursSignsMorningAfternoonEvening'); },
   get 5() { return t('settings.oneQuestionEveryStepOnly'); },
-  get 6() { return t('settings.everyMedicineConfirmedWarningDouble'); },
-  get 7() { return t('settings.nastaliqUrduLetteringLargeText'); },
+  get 6() { return t('settings.hierarchyWhere'); },
+  get 7() { return t('settings.everyMedicineConfirmedWarningDouble'); },
 };
 export async function about() {
   const s = getSession();
@@ -119,7 +129,7 @@ export async function about() {
     title: t('common.aboutApp'),
     help: 'about',
     nav: isHelper() ? 'more' : false,
-    back: s ? (isHelper() ? '#/more' : homeOf()) : '#/login',
+    back: s ? (isHelper() ? '#/more' : homeOf()) : '#/welcome',
     html: html`<section class="page about">
       <h1>${t('settings.aboutDawaiCard')}</h1>
       <p class="lead">${t('settings.dawaiCardHelpsFamilyMake')}</p>
@@ -127,6 +137,7 @@ export async function about() {
       <article class="card">
         <h2>${icon('grid')}<span>${t('settings.sevenDesignPrinciplesWhereThey')}</span></h2>
         <ol class="principles">${Object.entries(PRINCIPLES).map(([n, p]) => html`<li data-pm="${n}"><strong>${n}. ${p.ur}${p.ur === p.en ? '' : ` (${p.en})`}</strong><p>${p.text}</p><p class="hint">${icon('pin')} ${PRINCIPLE_WHERE[n]}</p></li>`)}</ol>
+        <p>${icon('eye')} <strong>${t('settings.accessTitle')}:</strong> ${t('settings.nastaliqUrduLetteringLargeText')}</p>
         ${s ? html`<label class="switch"><input type="checkbox" id="pm" ${setting('projectMode', false) ? raw('checked') : ''}><span>${t('settings.projectModeShowMarksPrinciples')}</span></label>` : ''}
       </article>
       <article class="card">
@@ -147,6 +158,7 @@ export async function about() {
         <h2>${icon('note')}<span>${t('settings.licences')}</span></h2>
         <ul class="plain">
           <li>${t('settings.fontNotoNastaliqUrduSil')}<a class="link" href="assets/fonts/OFL.txt" target="_blank" rel="noopener">${t('settings.text')}</a>)</li>
+          <li>${t('settings.fontGeist')}<a class="link" href="assets/fonts/OFL-Geist.txt" target="_blank" rel="noopener">${t('settings.text')}</a>)</li>
           <li>${t('settings.qrCodeQrcodeGeneratorKazuhiko')}<a class="link" href="libraries/qrcode-generator/LICENSE.txt" target="_blank" rel="noopener">${t('settings.text')}</a>)</li>
           <li>${t('settings.allIconsMadeProject')}</li>
         </ul>
@@ -174,7 +186,7 @@ export async function backup() {
       <p class="lead">${t('settings.saveAllDataPatientsMedicines')}</p>
       ${!secure ? note(t('error.nocrypto'), 'danger') : ''}
       <p>${last ? html`${icon('history')} ${t('settings.lastBackup')} ${fmtDate(dateStr(new Date(last)))}` : html`${icon('warning')} ${t('settings.noBackupMadeYet')}`}</p>
-      <form id="ex" class="card stack" novalidate data-pm="6">
+      <form id="ex" class="card stack" novalidate data-pm="7">
         <h2>${icon('download')}<span>${t('settings.makeBackupFile')}</span></h2>
         <label class="field"><span class="field-label">${t('settings.newPasswordLeast6Characters')}</span><input type="password" name="p1" autocomplete="new-password" dir="ltr"></label>
         <label class="field"><span class="field-label">${t('settings.passwordAgain')}</span><input type="password" name="p2" autocomplete="new-password" dir="ltr"></label>

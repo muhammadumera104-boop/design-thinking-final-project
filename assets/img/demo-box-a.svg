@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
   <rect width="400" height="400" fill="#F4F7F5"/>
-  <polygon points="80,110 120,80 340,80 300,110" fill="#9FD0BA" stroke="#14231C" stroke-width="6" stroke-linejoin="round"/>
-  <polygon points="300,110 340,80 340,270 300,300" fill="#6FB89A" stroke="#14231C" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="80" y="110" width="220" height="190" fill="#FFFFFF" stroke="#14231C" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="80" y="110" width="220" height="50" fill="#0B6B4F" stroke="#14231C" stroke-width="6"/>
-  <circle cx="150" cy="230" r="34" fill="#FFFFFF" stroke="#0B6B4F" stroke-width="7"/>
-  <line x1="126" y1="230" x2="174" y2="230" stroke="#0B6B4F" stroke-width="7" stroke-linecap="round"/>
-  <text x="240" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#14231C">A</text>
+  <polygon points="80,110 120,80 340,80 300,110" fill="#9FD0BA" stroke="#202923" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="300,110 340,80 340,270 300,300" fill="#6FB89A" stroke="#202923" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="80" y="110" width="220" height="190" fill="#FFFFFF" stroke="#202923" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="80" y="110" width="220" height="50" fill="#19745A" stroke="#202923" stroke-width="6"/>
+  <circle cx="150" cy="230" r="34" fill="#FFFFFF" stroke="#19745A" stroke-width="7"/>
+  <line x1="126" y1="230" x2="174" y2="230" stroke="#19745A" stroke-width="7" stroke-linecap="round"/>
+  <text x="240" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#202923">A</text>
   <rect x="120" y="330" width="160" height="40" rx="20" fill="#1D2B64"/>
   <text x="200" y="358" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">DEMO</text>
 </svg>

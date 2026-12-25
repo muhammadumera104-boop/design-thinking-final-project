@@ -66,7 +66,7 @@ export async function wallpaper({ params }) {
     back: '#/more',
     html: html`<section class="page">
       <h1>${t('common.pictureLockScreen')}</h1>
-      <p class="note info" data-pm="6">${icon('lock')}<span>${t('family.patientsNameNotPictureAnyone')}</span></p>
+      <p class="note info" data-pm="7">${icon('lock')}<span>${t('family.patientsNameNotPictureAnyone')}</span></p>
       ${changeNote(meds, { links: true })}
       ${meds.length ? html`<form id="wp" class="stack">
         <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>${t('family.includeAllMedicinesTheirNames')}</span></button>
@@ -174,7 +174,7 @@ export async function qr({ params }) {
     back: '#/more',
     html: html`<section class="page">
       <h1>${t('common.qrCodeMedicines')}</h1>
-      <p class="note info" data-pm="6">${icon('lock')}<span>${t('family.qrCodeHoldsNoPatient')}</span></p>
+      <p class="note info" data-pm="7">${icon('lock')}<span>${t('family.qrCodeHoldsNoPatient')}</span></p>
       ${changeNote(meds, { links: true })}
       ${meds.length ? html`<form id="qrf" class="card stack"><fieldset class="stack"><legend class="field-label">${t('family.whichMedicinesShouldIncluded')}</legend>
           <button type="button" class="btn btn-secondary btn-wide" data-all>${icon('tick')}<span>${t('family.includeAll')}</span></button>

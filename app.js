@@ -1,12 +1,13 @@
 // Dawai Card — entry point: boot, routing, top bar, bottom navigation, service worker.
-import { t, setLanguage } from './js/i18n.js';
+import { t, setLanguage, languageChosen, LANG, LANGUAGES } from './js/i18n.js';
 import { openDB } from './js/db.js';
-import { loadSettings, setting, setSetting, getSession, role, isHelper, patientMode } from './js/state.js';
+import { loadSettings, setting, setSetting, getSession, role, isHelper, patientMode, recorderName } from './js/state.js';
 import { html, byId } from './js/util.js';
 import { icon } from './js/icons.js';
 import { SCREEN, ICON_GUIDE, ERRORS, APP_NAME, errorText } from './js/strings.js';
-import { toast, on, decoratePM, prepareFields, closeAllSheets, openSheet, sheetOpen, chooseLanguage, markUrdu } from './js/ui.js';
-import { speakText, stopAll } from './js/audio.js';
+import { toast, on, decoratePM, prepareFields, closeAllSheets, openSheet, sheetOpen, chooseLanguage, languageSeg, markUrdu } from './js/ui.js';
+import { speakText, stopAll, pauseVoice, resumeVoice, repeatVoice } from './js/audio.js';
+import { personName } from './js/accounts.js';
 import { careDay, tzName } from './js/time.js';
 import { startReminders } from './js/reminders.js';
 import { gcBlobs } from './js/maintenance.js';
@@ -19,6 +20,8 @@ const VIEW = [...H, 'doctor', 'pharmacist'];
 
 // [pattern, module, export, roles | 'public']
 const ROUTES = [
+  ['welcome', 'welcome', 'default', 'public'],
+  ['problems', 'problems', 'default', 'public'],
   ['login', 'login', 'default', 'public'],
   ['about', 'settings', 'about', 'public'],
   ['home', 'home', 'default', H],
@@ -100,7 +103,12 @@ async function route({ keepScroll = false } = {}) {
 
   if (pm.active && session && !(path === 'patient' || path.startsWith('emergency/'))) { go('#/patient', { replace: true }); return; }
   const m = match(path);
-  if (!session && !(m && m.roles === 'public')) { if (path !== 'login') go('#/login', { replace: true }); return; }
+  if (!session && !path) { go('#/welcome', { replace: true }); return; }
+  if (!session && !(m && m.roles === 'public')) {
+    if (m) { try { sessionStorage.setItem('dawai-next', location.hash); } catch { /* storage is blocked */ } }
+    go(m ? '#/login' : '#/welcome', { replace: true });
+    return;
+  }
   if (!path) { go(homeFor(role()), { replace: true }); return; }
   if (session && path === 'login') { go(homeFor(role()), { replace: true }); return; }
   if (!m) { render({ title: t('app.pageNotFound'), help: 'notFound', html: html`<section class="page"><div class="empty">${icon('help')}<p>${t('app.pageNotFound2')}</p><a class="btn btn-primary" href="${homeFor(role())}">${icon('home')}<span>${t('app.goFirstPage')}</span></a></div></section>` }, path); return; }
@@ -130,24 +138,26 @@ function render(view, path, keepScroll = false) {
   current = { view, path };
   if (prev && prev !== path) lastPath = prev;
   document.title = view.title && view.title !== APP_NAME ? t('app.dawaiCard', { title: view.title }) : t('common.dawaiCard');
-  const chrome = view.chrome ?? 'full';
+  const chrome = view.chrome ?? 'full', session = getSession();
   document.body.classList.toggle('patient-mode', chrome === 'none');
   const top = byId('topbar');
   if (chrome === 'none') { top.hidden = true; top.innerHTML = ''; } else {
     top.hidden = false;
     top.innerHTML = String(html`
       <div class="topbar-in">
-        ${view.back ? html`<button type="button" class="icon-btn" data-back aria-label="${t('common.back')}">${icon('back')}</button>` : html`<a class="icon-btn brand-btn" href="${homeFor(role())}" aria-label="${t('app.firstPage')}">${icon('logo')}</a>`}
-        <span class="topbar-title" title="${view.title || ''}">${view.title || t('common.dawaiCard')}</span>
-        <div class="top-tools" data-pm="7">
-          <button type="button" class="lang-btn" data-lang aria-label="${t('app.changeLanguage')}">${icon('globe')}<span>${t('common.language')}</span></button>
-          ${view.help ? html`<button type="button" class="help-btn" data-help aria-label="${t('app.whatPageListen')}">${icon('speaker')}<span>${t('app.page')}</span></button>` : ''}
+        ${view.back ? html`<button type="button" class="icon-btn" data-back aria-label="${t('common.back')}">${icon('back')}</button><span class="topbar-title" title="${view.title || ''}">${view.title || t('common.dawaiCard')}</span>`
+          : html`<a class="brand-link" href="${session ? homeFor(role()) : '#/welcome'}" aria-label="${t('app.firstPage')}">${icon('logo')}<span>${t('common.dawaiCard')}</span></a>`}
+        <div class="top-tools" data-pm="3">
+          <div class="top-lang">${languageSeg()}</div>
+          <button type="button" class="lang-btn" data-lang aria-label="${t('app.changeLanguage')}: ${LANGUAGES.find((l) => l.key === LANG).label}">${icon('globe')}<span>${LANGUAGES.find((l) => l.key === LANG).label}</span></button>
+          ${session || path === 'login' ? '' : html`<a class="login-btn" href="#/login">${t('land.login')}</a>`}
+          ${view.help && (session || path === 'login') ? html`<button type="button" class="help-btn" data-help aria-label="${t('app.whatPageListen')}">${icon('speaker')}<span>${t('nav.listenPage')}</span></button>` : ''}
         </div>
       </div>`);
     top.querySelector('[data-back]')?.addEventListener('click', () => {
       // Return to the overview the person came from; otherwise to the usual parent screen.
       const target = String(view.back).replace(/^#\/?/, '');
-      const hub = /^(home|cards|card\/[^/]+|more|doctor|pharmacist|admin)$/;
+      const hub = /^(welcome|home|cards|card\/[^/]+|more|doctor|pharmacist|admin)$/;
       if (lastPath && (lastPath === target || hub.test(lastPath)) && history.length > 1) history.back();
       else go(view.back);
     });
@@ -160,8 +170,10 @@ function render(view, path, keepScroll = false) {
   document.body.classList.toggle('has-nav', showNav);
   if (showNav) {
     const active = view.nav || '';
-    const item = (key, href, label, ic, big = false) => html`<a href="${href}" class="nav-item ${big ? 'nav-big' : ''} ${active === key ? 'active' : ''}" ${active === key ? html`aria-current="page"` : ''}>${icon(ic)}<span>${label}</span></a>`;
-    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1">${item('cards', '#/cards', t('common.myCards'), 'cards')}${item('create', '#/create/1', t('common.makeCard'), 'plus', true)}${item('more', '#/more', t('common.moreTools'), 'grid')}</div>`);
+    const item = (key, href, label, ic, { big = false, long = label } = {}) => html`<a href="${href}" class="nav-item ${big ? 'nav-big' : ''} ${active === key ? 'active' : ''}" ${active === key ? html`aria-current="page"` : ''}>${icon(ic)}<span class="nav-short">${label}</span><span class="nav-long">${long}</span></a>`;
+    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1"><a class="nav-brand" href="#/home">${icon('logo')}<span>${t('common.dawaiCard')}</span></a>
+      ${item('home', '#/home', t('nav.home'), 'home')}${item('cards', '#/cards', t('common.myCards'), 'cards')}${item('create', '#/create/1', t('nav.createShort'), 'plus', { big: true, long: t('nav.create') })}${item('more', '#/more', t('nav.moreShort'), 'grid', { long: t('nav.more') })}${item('settings', '#/settings', t('nav.settings'), 'sliders')}
+      <p class="nav-user">${icon('user')}<span>${t('nav.signedAs', { name: personName(recorderName()) })}</span></p></div>`);
     navSize.disconnect();
     navSize.observe(nav.firstElementChild);
   }
@@ -187,7 +199,25 @@ function render(view, path, keepScroll = false) {
 }
 
 // The bar grows with the text size, so anything that sits above it uses its real height.
-const navSize = new ResizeObserver(([e]) => document.documentElement.style.setProperty('--nav-h', `${Math.ceil(e.target.offsetHeight) + 1}px`));
+// On wide screens it is a column beside the page and takes no height.
+const wide = matchMedia('(min-width: 1024px)');
+const navSize = new ResizeObserver(([e]) => document.documentElement.style.setProperty('--nav-h', wide.matches ? '0px' : `${Math.ceil(e.target.offsetHeight) + 1}px`));
+
+/** Pause, repeat and stop for whatever is being read out. On the patient screen the Listen button itself does this. */
+const bar = byId('voice-bar');
+function voiceBar({ playing, paused }) {
+  bar.hidden = !playing || patientMode().active;
+  // Inside an open sheet it belongs to the sheet, or the sheet would cover it.
+  const host = (!bar.hidden && document.querySelector('#sheet-root .sheet')) || document.body;
+  if (bar.parentElement !== host) host.append(bar);
+  if (bar.hidden) { bar.innerHTML = ''; return; }
+  bar.classList.toggle('paused', paused);
+  bar.setAttribute('aria-label', t(paused ? 'voice.paused' : 'voice.playing'));
+  bar.innerHTML = String(html`<span class="voice-wave" style="flex:none" aria-hidden="true"><i></i><i></i><i></i></span><span>${t(paused ? 'voice.paused' : 'voice.playing')}</span>
+    <button type="button" data-voice="${paused ? 'resume' : 'pause'}" aria-label="${t(paused ? 'voice.resume' : 'voice.pause')}">${icon(paused ? 'play' : 'pause')}</button>
+    <button type="button" data-voice="repeat" aria-label="${t('voice.repeat')}">${icon('refresh')}</button>
+    <button type="button" data-voice="stop" aria-label="${t('voice.stop')}">${icon('stop')}</button>`);
+}
 
 /** The speaker in the top bar is the same on every screen: it shows what the page is for and reads it out at once. */
 async function showHelp(key) {
@@ -240,7 +270,7 @@ function checkClock() {
 let updateReady = null, rendered = false, offeredAt = 0;
 /** A new version is offered only on overview screens: never over a form, a check or the patient's buttons. */
 function offerUpdate() {
-  const calm = /^#\/(home|cards|more|settings|about|doctor|pharmacist)$/.test(location.hash);
+  const calm = /^#\/(welcome|home|cards|more|settings|about|doctor|pharmacist)$/.test(location.hash);
   const region = byId('toast-region');
   if (!calm && region.querySelector('[data-update]')) region.innerHTML = '';
   // Another message (often one with "undo") must not be replaced, and the offer is not repeated on every screen.
@@ -283,8 +313,12 @@ async function boot() {
     byId('main').innerHTML = String(html`<section class="page"><div class="empty">${icon('warning')}<p>${ERRORS[e.code] || ERRORS.nodb}</p></div></section>`);
     return;
   }
+  // A patient screen that was already open before English became the first language stays in Urdu.
+  if (patientMode().active && !patientMode().lang && !languageChosen()) { setLanguage('ur'); return; }
   applyPrefs();
   registerSW();
+  window.addEventListener('voice-state', (e) => voiceBar(e.detail));
+  on(bar, 'click', '[data-voice]', (e, el) => ({ pause: pauseVoice, resume: resumeVoice, repeat: repeatVoice, stop: stopAll })[el.dataset.voice]());
   window.addEventListener('hashchange', () => route());
   window.addEventListener('app-refresh', () => route({ keepScroll: true }));
   window.addEventListener('app-prefs', applyPrefs);

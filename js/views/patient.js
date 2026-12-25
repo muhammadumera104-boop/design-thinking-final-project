@@ -1,11 +1,11 @@
 // Patient mode: one medicine at a time and exactly four actions — لے لی، ابھی نہیں، سنیں، مدد.
-import { t, iso } from '../i18n.js';
+import { t, iso, LANG } from '../i18n.js';
 import { html, FOOD, TYPE, doseText, medCount, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BAND, careDay, fmtDate, hm, fmtClock, bandTime } from '../time.js';
 import * as model from '../model.js';
 import { SAFETY, SCREEN } from '../strings.js';
-import { patientMode, setSetting, getSession, role, clearSession } from '../state.js';
+import { patientMode, setting, setSetting, getSession, role, clearSession } from '../state.js';
 import { openSheet, holdButton, toast, on, announce, rerender, languageSeg } from '../ui.js';
 import { speakItem, speakText, stopAll } from '../audio.js';
 import { photoUrlOf, faceOf, recordText } from './parts.js';
@@ -40,7 +40,7 @@ export default async function patientView({ query }) {
     const patients = await model.listPatients();
     const pick = query.get('pick') || (patients.length === 1 ? patients[0].id : '');
     if (!pick || !patients.some((p) => p.id === pick)) return chooser(patients);
-    pm = { active: true, patientId: pick, startedBy: getSession()?.email || '', at: Date.now() };
+    pm = { active: true, patientId: pick, lang: LANG, startedBy: getSession()?.email || '', at: Date.now() };
     await setSetting('patientMode', pm);
   }
   const patient = await model.getPatient(pm.patientId);
@@ -67,12 +67,13 @@ export default async function patientView({ query }) {
         ${icon(band.icon)}<span class="pm-band-label">${bandTime(band.label, item.time)}</span>
         <span class="pm-when">${isNow ? (f.now.length > 1 ? t('patient.medicinesNowOneFirst', { n: f.now.length }) : t('common.medicineNow')) : t('patient.nextMedicineNotTimeYet')}</span>
       </div>
-      ${model.changeState(item.med) ? html`<p class="pm-late" data-pm="6">${icon('warning')}<span>${t('patient.instructionMedicineChangingAskFamily')}</span></p>` : ''}
-      <article class="pm-card ${isNow ? '' : 'upcoming'}" id="pm-card" aria-live="polite" data-pm="1,7">
+      ${model.changeState(item.med) ? html`<p class="pm-late" data-pm="7">${icon('warning')}<span>${t('patient.instructionMedicineChangingAskFamily')}</span></p>` : ''}
+      <article class="pm-card ${isNow ? '' : 'upcoming'}" id="pm-card" aria-live="polite" data-pm="1,6">
         ${photo ? html`<img class="pm-photo" src="${photo}" alt="${t('common.photoMedicine')}">` : html`<span class="pm-photo pm-photo-icon" aria-hidden="true">${icon(TYPE[item.med.type]?.icon || 'tablet')}</span>`}
         <div class="pm-text">
-          <p class="pm-name ${model.medName(item.med).length > 24 ? 'long' : ''}">${bdi(model.medName(item.med))}</p>
           <p class="pm-dose ${item.dose.unit === 'manual' ? 'long' : ''}">${doseText(item.dose)}</p>
+          <p class="pm-name ${model.medName(item.med).length > 24 ? 'long' : ''}">${bdi(model.medName(item.med))}</p>
+          ${model.medLabel(item.med) ? html`<p class="pm-label">${bdi(model.medLabel(item.med))}</p>` : ''}
           <p class="pm-food">${icon(food.icon)}<span>${food.label}</span></p>
           ${ram ? html`<p class="pm-note">${icon('lantern')}<span>${t('common.ramadan', { x: ram === 'sehri' ? t('common.sehri') : t('common.iftar') })}</span></p>` : ''}
         </div>
@@ -93,7 +94,7 @@ export default async function patientView({ query }) {
       <header class="pm-top">
         <div class="pm-line">
           ${await faceOf(patient)}<strong class="pm-who" title="${patient.name}">${bdi(patient.name)}</strong>
-          <div class="pm-exit" data-pm="6"><button type="button" class="hold-btn" id="pm-exit"><span class="hold-fill" aria-hidden="true"></span>${icon('exit')}<span class="hold-text"><span>${t('patient.exit')}</span><small>${t('patient.hold3Seconds')}</small></span></button></div>
+          <div class="pm-exit" data-pm="7"><button type="button" class="hold-btn" id="pm-exit"><span class="hold-fill" aria-hidden="true"></span>${icon('exit')}<span class="hold-text"><span>${t('patient.exit')}</span><small>${t('patient.hold3Seconds')}</small></span></button></div>
         </div>
         <div class="pm-line">
           <span class="pm-date">${fmtDate(careDay(), { weekday: true, year: false })} · ${fmtClock(hm())}</span>
@@ -104,7 +105,7 @@ export default async function patientView({ query }) {
         ${f.late.length ? html`<p class="pm-late">${icon('warning')}<span>${t('patient.earlierNotRecordedTellFamily', { n: medCount(f.late.length, true) })}</span></p>` : ''}
         ${!item && notTaken ? html`<p class="pm-late">${icon('pause')}<span>${notTaken > 1 ? t('patient.notTakenTodayTellFamily', { medCount: medCount(notTaken) }) : t('patient.notTakenTodayTellFamily2', { medCount: medCount(notTaken) })}</span></p>` : ''}
       </div>
-      <nav class="pm-actions" aria-label="${t('patient.fourButtons')}" data-pm="5,3,7">
+      <nav class="pm-actions" aria-label="${t('patient.fourButtons')}" data-pm="5,3,6">
         <button type="button" class="pm-btn pm-take" data-act="take" ${item ? '' : 'disabled'}>${icon('tick')}<span>${t('common.taken')}</span></button>
         <button type="button" class="pm-btn pm-notnow" data-act="notnow" ${item ? '' : 'disabled'}>${icon('pause')}<span>${t('common.notNow')}</span></button>
         <button type="button" class="pm-btn pm-listen" data-act="listen" aria-pressed="false">${icon('speaker')}<span>${t('common.listen')}</span></button>
@@ -112,6 +113,8 @@ export default async function patientView({ query }) {
       </nav>
     </section>`,
     mount(root) {
+      // The very first time, three pictures say what to do. The help button shows them again at any time.
+      if (!setting(`coach:${patient.id}`, false)) coachSheet().then(() => setSetting(`coach:${patient.id}`, true));
       const offHold = holdButton(root.querySelector('#pm-exit'), 3000, () => exitPatientMode(patient.id));
       const card = root.querySelector('#pm-card');
       const area = root.querySelector('.pm-main');
@@ -177,16 +180,35 @@ export default async function patientView({ query }) {
   };
 }
 
+/** How the screen works, in three pictures. Spoken as well when this phone can. */
+function coachSheet() {
+  return openSheet({
+    title: t('coach.title'),
+    cls: 'sheet-big',
+    body: html`<ol class="coach">
+      <li>${icon('eye')}<span>${t('coach.c1')}</span></li>
+      <li>${icon('tablet')}<span>${t('coach.c2')}</span></li>
+      <li>${icon('tick')}<span>${t('coach.c3')}</span></li></ol>
+      <button type="button" class="btn btn-secondary btn-lg btn-wide" data-say>${icon('speaker')}<span>${t('common.listen')}</span></button>`,
+    actions: [{ label: t('coach.ok'), value: true, kind: 'primary', icon: 'tick', cls: 'btn-xl' }],
+    onMount: (root) => {
+      root.querySelector('[data-say]').addEventListener('click', async () => { if ((await speakText('help-patient')) === 'none') toast(t('patient.phoneNoUrduVoice'), { kind: 'error', timeout: 7000 }); });
+      return stopAll;
+    },
+  });
+}
+
 async function helpSheet(patient, items) {
   const e = patient.emergency || {};
   const list = items.filter((i) => !i.extra);
-  await openSheet({
+  const again = await openSheet({
     title: t('sign.help'),
     cls: 'sheet-big',
     body: html`<div class="stack">
       ${e.familyPhone ? html`<a class="btn btn-primary btn-xl btn-wide" href="tel:${e.familyPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>${t('patient.callFamily', { x: e.familyName ? `: ${iso(e.familyName)}` : '' })}</span></a>` : ''}
       ${e.contactPhone ? html`<a class="btn btn-secondary btn-xl btn-wide" href="tel:${e.contactPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>${t('patient.call', { x: e.contactName ? `: ${iso(e.contactName)}` : '' })}</span></a>` : ''}
       <a class="btn btn-danger btn-xl btn-wide" href="tel:1122">${icon('emergency')}<span>${t('patient.emergency1122')}</span></a>
+      <button type="button" class="btn btn-secondary btn-lg btn-wide" data-h="coach">${icon('eye')}<span>${t('coach.again')}</span></button>
       <button type="button" class="btn btn-secondary btn-lg btn-wide" data-h="explain">${icon('speaker')}<span>${t('patient.howUseScreen')}</span></button>
       <p class="lead" data-explain hidden>${SCREEN.patient}</p>
       <details class="card"><summary>${icon('list')}<span>${t('patient.allMedicinesToday')}</span></summary>
@@ -195,7 +217,8 @@ async function helpSheet(patient, items) {
       <p class="note safety">${icon('shield')}<span>${SAFETY.emergency}</span></p>
       <p class="field-label">${icon('globe')}<span>${t('common.language')}</span></p>${languageSeg()}
     </div>`,
-    onMount: (root) => {
+    onMount: (root, close) => {
+      root.querySelector('[data-h="coach"]').addEventListener('click', () => close('coach'));
       root.querySelector('[data-h="explain"]').addEventListener('click', () => {
         root.querySelector('[data-explain]').hidden = false;
         speakText('help-patient');
@@ -203,4 +226,5 @@ async function helpSheet(patient, items) {
       return () => stopAll();
     },
   });
+  if (again === 'coach') await coachSheet();
 }

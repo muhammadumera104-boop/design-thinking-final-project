@@ -7,7 +7,7 @@ import { SAFETY, DOCTOR_QUESTIONS, errorText } from '../strings.js';
 import { canEdit, setActivePatient, role } from '../state.js';
 import { confirmSheet, formSheet, toast, note, safety, on, empty, rerender, isDeleteWord } from '../ui.js';
 import { stopAll, speakItems } from '../audio.js';
-import { cardHtml, cardStatus, progress, labelPill, recordText, medPhoto, photoUrlOf, faceOf, stockPhrase, changeNote, extrasNote, lastUse, lastUseText, showRxPhoto, noCards } from './parts.js';
+import { cardHtml, cardStatus, patientSummary, patientCard, dayStrip, labelPill, recordText, medPhoto, photoUrlOf, faceOf, stockPhrase, changeNote, extrasNote, lastUse, lastUseText, showRxPhoto, noCards } from './parts.js';
 import { startPatientMode, printCard, shareCard, listenCard } from './actions.js';
 import { pickPhoto, compressImage } from '../media.js';
 import { scheduleNote, daysNote } from '../carddata.js';
@@ -18,26 +18,18 @@ import { keepForm } from '../keepform.js';
 export async function cardsList() {
   const patients = await model.listPatients();
   const rows = [];
-  for (const p of patients) {
-    const meds = await model.medsOf(p.id, { all: true });
-    const items = model.classify(await model.dayPlan(p.id, careDay(), meds));
-    rows.push({ p, face: await faceOf(p), active: meds.filter((m) => m.status === 'active' && !model.courseOver(m)).length, waiting: meds.filter((m) => m.status === 'draft' || m.pending || model.changeState(m)).length, prog: progress(items) });
-  }
+  for (const p of patients) rows.push(await patientSummary(p));
   return {
     title: t('common.myCards'),
     help: 'cards',
     nav: 'cards',
-    html: html`<section class="page">
-      <h1>${t('common.myCards')}</h1>
-      ${rows.length ? html`<ul class="list cards-list">${rows.map(({ p, face, active, waiting, prog }) => html`<li>
-        <a class="list-card" href="#/card/${p.id}" data-pm="3">
-          ${face || html`<span class="lc-ic">${icon('user')}</span>`}
-          <span class="lc-main"><strong>${bdi(p.name)}${p.relation && !p.isDemo ? ` (${iso(p.relation)})` : ''}${p.isDemo ? html`<span class="pill pill-demo">${t('common.sample')}</span>` : ''}</strong>
-            <span class="lc-sub">${t('cards.todayTaken', { medCount: medCount(active), total: prog.total, done: prog.done, x: waiting ? html` · <span class="warn-text">${t('cards.waitingInstructionConfirmation', { waiting: medCount(waiting, true) })}</span>` : '' })}</span></span>
-          <span class="chev" aria-hidden="true">${icon('next')}</span>
-        </a></li>`)}</ul>
-        <a class="btn btn-secondary btn-wide" href="#/create/1?new=1">${icon('plus')}<span>${t('cards.cardNewPatient')}</span></a>` : noCards()}
+    refresh: 60,
+    html: html`<section class="page wide">
+      <div class="home-top"><h1>${t('common.myCards')}</h1>
+        ${rows.length ? html`<a class="btn btn-primary" href="#/create/1?new=1">${icon('plus')}<span>${t('cards.cardNewPatient')}</span></a>` : ''}</div>
+      ${rows.length ? html`<div class="cards-grid">${rows.map((r) => patientCard(r))}</div>` : noCards()}
     </section>`,
+    mount: (root) => on(root, 'click', '[data-give]', (e, el) => startPatientMode(patients.find((p) => p.id === el.dataset.give))),
   };
 }
 
@@ -67,7 +59,7 @@ export async function cardView({ params }) {
     help: 'card',
     nav: 'cards',
     back: '#/cards',
-    html: html`<section class="page card-page">
+    html: html`<section class="page wide card-page">
       <div class="page-head">
         <h1 class="who">${await faceOf(patient)}${bdi(patient.name)}${patient.isDemo ? html`<span class="pill pill-demo">${t('common.sample')}</span>` : ''}</h1>
         <p class="sub">${medCount(now.length)} · ${fmtDate(careDay(), { weekday: true })}</p>
@@ -76,27 +68,31 @@ export async function cardView({ params }) {
       ${changeNote(active, { links: true })}
       ${extrasNote(active)}
       ${warnings.length ? html`<ul class="note warn plain">${warnings}</ul>` : ''}
-      <div class="action-bar" role="group" aria-label="${t('cards.cardActions')}" data-pm="1,3,4">
-        <button type="button" class="act" data-act="listen" aria-pressed="false">${icon('speaker')}<span>${t('common.listen')}</span></button>
-        <button type="button" class="act" data-act="print">${icon('print')}<span>${t('common.print')}</span></button>
-        <button type="button" class="act" data-act="share">${icon('chat')}<span>${t('common.whatsapp')}</span></button>
-        <button type="button" class="act act-main" data-act="give">${icon('hand')}<span>${t('common.givePatient')}</span></button>
-      </div>
-      ${body}
-      ${over.length ? html`<section class="card" aria-labelledby="h-over" data-pm="6">
+      <div class="split"><div>
+        ${dayStrip(model.classify(await model.dayPlan(patient.id, careDay(), meds)))}
+        ${body}
+      ${over.length ? html`<section class="card" aria-labelledby="h-over" data-pm="7">
         <h2 id="h-over">${icon('calendar')}<span>${t('common.medicinesWhoseWrittenCourseOver')}</span></h2>
         <p>${t('cards.noLongerAppearCardPrints')}</p>
         <ul class="list">${over.map((m) => html`<li><a class="list-row" href="#/med/${m.id}">${medPhoto(m, overPhotos[m.id], 'lc-photo')}<span class="lc-main"><strong>${bdi(model.medName(m))}</strong><span class="lc-sub">${t('common.lastDay', { date: fmtDate(model.endDate(m.schedule)) })}</span></span><span class="chev" aria-hidden="true">${icon('next')}</span></a></li>`)}</ul>
       </section>` : ''}
       ${safety(SAFETY.cardMadeBy)}
-      <div class="tile-grid">
-        <a class="tile" href="#/today/${patient.id}">${icon('list')}<span>${t('common.todaysMedicines')}</span></a>
-        <a class="tile" href="#/create/2?pid=${patient.id}">${icon('plus')}<span>${t('common.anotherMedicine')}</span></a>
-        <a class="tile" href="#/rx-new/${patient.id}">${icon('rx')}<span>${t('common.newPrescription')}</span></a>
-        <a class="tile" href="#/stock/${patient.id}">${icon('box')}<span>${t('common.stock')}</span></a>
-        <a class="tile" href="#/patient-info/${patient.id}">${icon('user')}<span>${t('cards.patientInformation')}</span></a>
-        <a class="tile" href="#/stopped/${patient.id}">${icon('history')}<span>${t('common.stoppedMedicines')}</span></a>
+      </div><aside>
+        <div class="action-bar" role="group" aria-label="${t('cards.cardActions')}" data-pm="1,3,4">
+        <button type="button" class="act" data-act="listen" aria-pressed="false">${icon('speaker')}<span>${t('common.listen')}</span></button>
+        <button type="button" class="act" data-act="print">${icon('print')}<span>${t('common.print')}</span></button>
+        <button type="button" class="act" data-act="share">${icon('chat')}<span>${t('common.whatsapp')}</span></button>
+        <button type="button" class="act act-main" data-act="give">${icon('hand')}<span>${t('common.givePatient')}</span></button>
       </div>
+        <section class="card"><ul class="want">
+          <li><a href="#/today/${patient.id}">${icon('list')}<span>${t('common.todaysMedicines')}</span><span class="chev">${icon('next')}</span></a></li>
+          <li><a href="#/create/2?pid=${patient.id}">${icon('plus')}<span>${t('common.anotherMedicine')}</span><span class="chev">${icon('next')}</span></a></li>
+          <li><a href="#/rx-new/${patient.id}">${icon('rx')}<span>${t('common.newPrescription')}</span><span class="chev">${icon('next')}</span></a></li>
+          <li><a href="#/stock/${patient.id}">${icon('box')}<span>${t('common.stock')}</span><span class="chev">${icon('next')}</span></a></li>
+          <li><a href="#/patient-info/${patient.id}">${icon('user')}<span>${t('cards.patientInformation')}</span><span class="chev">${icon('next')}</span></a></li>
+          <li><a href="#/stopped/${patient.id}">${icon('history')}<span>${t('common.stoppedMedicines')}</span><span class="chev">${icon('next')}</span></a></li>
+        </ul></section>
+      </aside></div>
     </section>`,
     mount(root) {
       return on(root, 'click', '[data-act]', (e, el) => {
@@ -139,6 +135,7 @@ export async function medView({ params }) {
     back: homeBack || (m.status === 'stopped' ? `#/stopped/${m.patientId}` : `#/card/${m.patientId}`),
     html: html`<section class="page med-page">
       <div class="page-head"><h1>${bdi(model.medName(m))}${over || stopped ? '' : labelPill(model.labelOf(m))}</h1>
+        ${model.medLabel(m) ? html`<p class="med-label">${bdi(model.medLabel(m))}</p>` : ''}
         <p class="sub">${TYPE[m.type]?.label || ''} · ${status} · ${bdi(patient?.name || '')}</p></div>
       ${changeNote([m], { links: edit })}
       ${edit ? extrasNote([m]) : ''}
