@@ -1,7 +1,7 @@
 // Dawai Card service worker: the whole app works offline after the first visit.
 // The VERSION and SHELL list between the stamp markers are written by tools/stamp-sw.mjs.
 // @stamp-start
-const VERSION = '543f4415a497';
+const VERSION = 'd27c58c9cd06';
 const SHELL = [
   "./",
   "index.html",
@@ -132,8 +132,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Page loads: always the app shell (routing happens in the page with #/hash).
-  if (request.mode === 'navigate') {
+  // Page loads: the app shell for the app's own address (routing happens in the page with #/hash).
+  // A file opened on its own, such as a licence text, stays that file.
+  const home = self.registration.scope;
+  if (request.mode === 'navigate' && [home, `${home}index.html`].includes(url.origin + url.pathname)) {
     event.respondWith((async () => {
       if (LOCAL) { try { return await fromNetwork('index.html', 'index.html'); } catch { /* offline */ } }
       return (await caches.match('index.html')) || fetch(request);

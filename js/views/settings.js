@@ -140,8 +140,8 @@ export async function about() {
       <article class="card">
         <h2>${icon('note')}<span>لائسنس</span></h2>
         <ul class="plain">
-          <li>خط: Noto Nastaliq Urdu — SIL Open Font License 1.1 (<a class="link" href="assets/fonts/OFL.txt">متن</a>)</li>
-          <li>کیو آر کوڈ: qrcode-generator از Kazuhiko Arase — MIT License (<a class="link" href="libraries/qrcode-generator/LICENSE.txt">متن</a>)</li>
+          <li>خط: Noto Nastaliq Urdu — SIL Open Font License 1.1 (<a class="link" href="assets/fonts/OFL.txt" target="_blank" rel="noopener">متن</a>)</li>
+          <li>کیو آر کوڈ: qrcode-generator از Kazuhiko Arase — MIT License (<a class="link" href="libraries/qrcode-generator/LICENSE.txt" target="_blank" rel="noopener">متن</a>)</li>
           <li>سب آئیکن اس منصوبے کے لیے خود بنائے گئے ہیں۔</li>
         </ul>
         <p class="hint">ورژن ${APP_VERSION}</p>
