@@ -1,5 +1,6 @@
 // Original line icons. Every icon is decorative (aria-hidden) unless a label is passed;
 // buttons always carry visible words, so meaning never depends on the icon alone.
+import { DIR } from './i18n.js';
 import { raw } from './util.js';
 
 const P = {
@@ -28,6 +29,7 @@ const P = {
   'tick-circle': '<circle cx="24" cy="24" r="20" fill="currentColor" stroke="none"/><path d="M14 25l7 7 13-14" stroke="#fff" stroke-width="4.5"/>',
   clock: '<circle cx="24" cy="24" r="17"/><path d="M24 14v10l7 5"/>',
   pause: '<circle cx="24" cy="24" r="17"/><path d="M20 17v14M28 17v14"/>',
+  globe: '<circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c5.5 5 8 11 8 18s-2.500 13-8 18c-5.500-5-8-11-8-18s2.500-13 8-18z"/>',
   help: '<circle cx="24" cy="24" r="18"/><path d="M19 19a5 5 0 1 1 7 4.6c-1.3.6-2 1.4-2 2.9V28"/><circle cx="24" cy="34" r="1.7" fill="currentColor"/>',
   phone: '<path d="M15 6l4.5 8.5-4 4.5c2.3 5.4 6.6 9.7 12 12l4.5-4L40.5 31v6a4 4 0 0 1-4 4C20 41 7 28 7 11.5a4 4 0 0 1 4-4z"/>',
   print: '<path d="M14 18V7h20v11"/><rect x="7" y="18" width="34" height="15" rx="3"/><path d="M14 28h20v13H14z"/>',
@@ -82,6 +84,7 @@ const P = {
 };
 
 // Food instructions are sequences that read right to left (RTL): what comes first is on the right.
+// On a page that reads from left to right they are mirrored, see drawing().
 const FOODP = {
   'food-before': '<g transform="translate(40 4)"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M12 7v10"/></g><path d="M37 16H26M30 11.5 25.5 16 30 20.5"/><circle cx="12" cy="16" r="10"/><circle cx="12" cy="16" r="5"/>',
   'food-after': '<circle cx="52" cy="16" r="10"/><circle cx="52" cy="16" r="5"/><path d="M38 16H27M31 11.5 26.5 16 31 20.5"/><g transform="translate(0 4)"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M12 7v10"/></g>',
@@ -89,6 +92,15 @@ const FOODP = {
 };
 
 const LOGO = '<rect width="100" height="100" rx="22" fill="#0B6B4F"/><rect x="16" y="22" width="68" height="56" rx="8.5" fill="#fff"/><circle cx="70.5" cy="37" r="5.8" fill="#FFC93C"/><circle cx="56.5" cy="37" r="5.8" fill="#FF8C2B"/><circle cx="42.5" cy="37" r="5.8" fill="#B02E74"/><circle cx="28.5" cy="37" r="5.8" fill="#1D2B64"/><line x1="47" y1="53.5" x2="70.5" y2="53.5" stroke="#14231C" stroke-width="4.8" stroke-linecap="round"/><line x1="55" y1="64" x2="70.5" y2="64" stroke="#8DA79A" stroke-width="4.8" stroke-linecap="round"/><circle cx="32.5" cy="60" r="8.5" fill="#0B6B4F"/><polyline points="28.5,60 31.5,63.2 37,56.8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+
+/** The lines of an icon. Arrows for "back" and "next" and the food sequences follow the reading direction of the page. */
+function drawing(name) {
+  if (DIR === 'ltr') {
+    if (name in FOODP) return `<g transform="matrix(-1 0 0 1 64 0)">${FOODP[name]}</g>`;
+    if (name === 'back' || name === 'next') return P[name === 'back' ? 'next' : 'back'];
+  }
+  return P[name] || FOODP[name] || P.help;
+}
 
 function svgOpen(name, cls, label) {
   const isFood = name in FOODP;
@@ -100,15 +112,14 @@ function svgOpen(name, cls, label) {
 /** Inline icon HTML (Raw). */
 export function icon(name, { cls = '', label = '' } = {}) {
   if (name === 'logo') return raw(`<svg class="ico logo ${cls}" viewBox="0 0 100 100" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}>${LOGO}</svg>`);
-  const body = P[name] || FOODP[name] || P.help;
-  return raw(`${svgOpen(name, cls, label)}${body}</svg>`);
+  return raw(`${svgOpen(name, cls, label)}${drawing(name)}</svg>`);
 }
 
 /** Standalone SVG text with a fixed colour, for canvas drawing. */
 export function iconSvg(name, color = '#14231C', size = 96) {
   if (name === 'logo') return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${LOGO}</svg>`;
   const isFood = name in FOODP;
-  const body = (P[name] || FOODP[name] || P.help).replace(/currentColor/g, color);
+  const body = drawing(name).replace(/currentColor/g, color);
   const w = isFood ? size * 2 : size;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${size}" viewBox="${isFood ? '0 0 64 32' : '0 0 48 48'}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }

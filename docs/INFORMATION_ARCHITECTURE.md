@@ -35,7 +35,7 @@ Login (#/login)
 
 ## Navigation rules
 - Bottom bar (helper): **کارڈ بنائیں** (largest, filled), **میرے کارڈ**, **اور سہولتیں** — exact labels, same position on every helper screen.
-- Top bar: back arrow (right side, RTL), screen title, and the speaker button always in the same place (left side).
+- Top bar: back arrow at the start (right side in Urdu), screen title, then the language and speaker buttons always in the same place at the end (left side in Urdu). In English and Roman Urdu the sides are swapped.
 - "More" shows the four groups; a patient picker at the top decides which patient the tools open for (remembered).
 - Advanced tools are never on the Home screen; they appear when a card exists.
 - Patient mode hides all navigation; Back returns to patient mode.

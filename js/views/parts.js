@@ -1,4 +1,6 @@
 // Shared HTML pieces for medicines and cards.
+import { tr, iso } from '../i18n.js';
+import { personName } from '../accounts.js';
 import { html, FOOD, TYPE, REASONS, doseText, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BAND, fmtClock, fmtWhen, fmtDate, careDay } from '../time.js';
@@ -24,37 +26,37 @@ export async function photoMap(meds) {
 }
 export function medPhoto(m, url, cls = 'med-photo') {
   return url
-    ? html`<img class="${cls}" src="${url}" alt="${'تصویر: ' + medName(m)}" decoding="async">`
+    ? html`<img class="${cls}" src="${url}" alt="${tr('تصویر: ') + iso(medName(m))}" decoding="async">`
     : html`<span class="${cls} med-photo-icon" aria-hidden="true">${icon(TYPE[m.type]?.icon || 'tablet')}</span>`;
 }
 /** Empty states always say where to go next, for those who are allowed to go there. */
-export const noCards = (text = 'ابھی کوئی کارڈ نہیں بنا۔') => empty(text, isHelper() ? html`<a class="btn btn-primary btn-lg" href="#/create/1">${icon('plus')}<span>کارڈ بنائیں</span></a>` : html`<p>گھر والے کارڈ بنائیں گے تو یہاں نظر آئے گا۔</p>`);
-export const noMeds = (patient, text = 'اس کارڈ پر ابھی کوئی تصدیق شدہ دوا نہیں۔') => empty(text, isHelper() ? html`<a class="btn btn-primary" href="#/card/${patient.id}">${icon('cards')}<span>کارڈ دیکھیں</span></a>` : '');
+export const noCards = (text = tr('ابھی کوئی کارڈ نہیں بنا۔')) => empty(text, isHelper() ? html`<a class="btn btn-primary btn-lg" href="#/create/1">${icon('plus')}<span>کارڈ بنائیں</span></a>` : html`<p>گھر والے کارڈ بنائیں گے تو یہاں نظر آئے گا۔</p>`);
+export const noMeds = (patient, text = tr('اس کارڈ پر ابھی کوئی تصدیق شدہ دوا نہیں۔')) => empty(text, isHelper() ? html`<a class="btn btn-primary" href="#/card/${patient.id}">${icon('cards')}<span>کارڈ دیکھیں</span></a>` : '');
 export const bandStyle = (band) => `--band:${band.color};--band-ink:${band.ink}`;
 export function bandHead(band, extra = '') {
   return html`<div class="band" style="${bandStyle(band)}" data-pm="4">${icon(band.icon)}<span class="band-label">${band.label}</span>${extra}</div>`;
 }
 export function labelPill(kind) {
-  return kind ? html`<span class="pill pill-${kind}">${kind === 'new' ? 'نئی دوا' : 'بدلی ہوئی'}</span>` : '';
+  return kind ? html`<span class="pill pill-${kind}">${kind === 'new' ? tr('نئی دوا') : tr('بدلی ہوئی')}</span>` : '';
 }
 /** Shown above any card, list or print whose medicines still carry an old instruction. */
 export function changeNote(meds, { links = false } = {}) {
   const list = meds.filter(changeState);
   if (!list.length) return '';
   return html`<div class="note danger change-note" role="note" data-pm="6">${icon('warning')}<div>
-    <p><strong>${list.length === 1 ? 'اس دوا' : 'ان دواؤں'} کی ہدایت بدل رہی ہے۔</strong> نئی ہدایت کی تصدیق تک یہاں پرانی ہدایت ہے۔</p>
+    <p><strong>${list.length === 1 ? tr('اس دوا') : tr('ان دواؤں')} کی ہدایت بدل رہی ہے۔</strong> نئی ہدایت کی تصدیق تک یہاں پرانی ہدایت ہے۔</p>
     <ul class="plain">${list.map((m) => {
       const due = changeState(m) === 'due';
       return html`<li>${bdi(medName(m))}${links
-        ? html`<a class="btn btn-secondary btn-sm" href="${due ? `#/create/3?med=${m.id}&to=3` : `#/confirm/${m.patientId}`}">${icon(due ? 'edit' : 'tick')}<span>${due ? 'نئی ہدایت لکھیں' : 'تصدیق کریں'}</span></a>`
-        : html`<span>${due ? '— نئی ہدایت لکھنا باقی ہے' : '— تصدیق باقی ہے'}</span>`}</li>`;
+        ? html`<a class="btn btn-secondary btn-sm" href="${due ? `#/create/3?med=${m.id}&to=3` : `#/confirm/${m.patientId}`}">${icon(due ? 'edit' : 'tick')}<span>${due ? tr('نئی ہدایت لکھیں') : tr('تصدیق کریں')}</span></a>`
+        : html`<span>${due ? tr('— نئی ہدایت لکھنا باقی ہے') : tr('— تصدیق باقی ہے')}</span>`}</li>`;
     })}</ul></div></div>`;
 }
 /** A photo, voice or detail that still waits for "ٹھیک ہے". The instruction itself is the same, so nothing is held up. */
 export function extrasNote(meds) {
   const list = meds.filter((m) => m.status === 'active' && m.pending && !instructionChanged(m));
   if (!list.length) return '';
-  return html`<a class="note link-note" href="#/confirm/${list[0].patientId}" data-pm="6">${icon('tick')}<span>${list.map((m, i) => html`${i ? '، ' : ''}${bdi(medName(m))}`)}: نئی تصویر، آواز یا تفصیل تصدیق کی منتظر ہے۔ ہدایت وہی ہے۔ یہاں دبائیں۔</span></a>`;
+  return html`<a class="note link-note" href="#/confirm/${list[0].patientId}" data-pm="6">${icon('tick')}<span>${list.map((m, i) => html`${i ? tr('، ') : ''}${bdi(medName(m))}`)}: نئی تصویر، آواز یا تفصیل تصدیق کی منتظر ہے۔ ہدایت وہی ہے۔ یہاں دبائیں۔</span></a>`;
 }
 export function foodLine(food) {
   const f = FOOD[food] || FOOD.none;
@@ -65,7 +67,7 @@ export async function lastUse(medId) {
   const when = (r) => `${r.atDate} ${r.atTime}`;
   return (await dosesOfMed(medId)).filter((r) => r.status === 'taken' && !r.undone).sort((a, b) => (when(a) < when(b) ? 1 : -1))[0] || null;
 }
-export const lastUseText = (r) => (r ? `آخری بار لی: ${fmtWhen(r.atDate, r.atTime)}` : 'ابھی تک کوئی اندراج نہیں');
+export const lastUseText = (r) => (r ? tr`آخری بار لی: ${fmtWhen(r.atDate, r.atTime)}` : tr('ابھی تک کوئی اندراج نہیں'));
 /** What the card says about today, by row key. Shown on screen only, never printed. */
 export async function cardStatus(pid, meds) {
   const out = {};
@@ -79,7 +81,7 @@ export async function cardStatus(pid, meds) {
   return out;
 }
 export function showRxPhoto(url) {
-  return openSheet({ title: 'پرچی', cls: 'sheet-big', body: html`<img class="rx-photo-big" src="${url}" alt="پرچی کی تصویر">${note(SAFETY.photoNotRead)}` });
+  return openSheet({ title: tr('پرچی'), cls: 'sheet-big', body: html`<img class="rx-photo-big" src="${url}" alt="پرچی کی تصویر">${note(SAFETY.photoNotRead)}` });
 }
 export function medRowInner(row, url, { ramadan = false, status = null } = {}) {
   const rm = ramadan ? row.med.ramadanMeal?.[row.slot] : '';
@@ -91,7 +93,7 @@ export function medRowInner(row, url, { ramadan = false, status = null } = {}) {
       ${row.slot === 'asneeded' && row.dose?.when ? html`<div class="med-note">کب: ${row.dose.when}</div>` : ''}
       ${foodLine(row.med.food)}
       ${sn ? html`<div class="med-note">${sn}</div>` : ''}
-      ${rm ? html`<div class="med-note">${icon('lantern')}<span>رمضان: ${rm === 'sehri' ? 'سحری' : 'افطار'}</span></div>` : ''}
+      ${rm ? html`<div class="med-note">${icon('lantern')}<span>رمضان: ${rm === 'sehri' ? tr('سحری') : tr('افطار')}</span></div>` : ''}
       ${status?.[`${row.med.id}|${row.slot}`] || ''}
     </div>`;
 }
@@ -115,14 +117,14 @@ export async function cardHtml(meds, { links = false, ramadan = false, status = 
 /** Pass the dose shown beside the record: if the instruction changed later, the amount really recorded is written out. */
 export function recordText(r, dose = null) {
   if (!r) return '';
-  const who = r.by ? ` · ${r.by}` : '';
+  const who = r.by ? ` · ${iso(personName(r.by))}` : '';
   if (r.status === 'taken') {
     const other = dose && ((r.amount ?? null) !== (dose.amount ?? null) || (r.unit || '') !== (dose.unit || '') || (r.text || '') !== (dose.text || ''));
-    return `لے لی — ${fmtWhen(r.atDate, r.atTime)}${who}${other ? ` · اس وقت کی مقدار: ${doseText(r)}` : ''}`;
+    return tr`لے لی — ${fmtWhen(r.atDate, r.atTime)}${who}${other ? tr` · اس وقت کی مقدار: ${doseText(r)}` : ''}`;
   }
-  const reason = r.reason ? ` (${REASONS[r.reason] || r.reason}${r.reasonText ? ': ' + r.reasonText : ''})` : '';
-  if (r.status === 'notnow') return `ابھی نہیں${reason} — ${fmtWhen(r.atDate, r.atTime)}${who}`;
-  return `نہیں لی${reason} — اندراج: ${fmtWhen(r.atDate, r.atTime)}${who}`; // the time it was written down, not a dose time
+  const reason = r.reason ? ` (${REASONS[r.reason] || r.reason}${r.reasonText ? ': ' + iso(r.reasonText) : ''})` : '';
+  if (r.status === 'notnow') return tr`ابھی نہیں${reason} — ${fmtWhen(r.atDate, r.atTime)}${who}`;
+  return tr`نہیں لی${reason} — اندراج: ${fmtWhen(r.atDate, r.atTime)}${who}`; // the time it was written down, not a dose time
 }
 export function statusBadge(item) {
   if (item.status === 'taken') return html`<span class="status st-taken">${icon('tick-circle')}<span>لے لی</span></span>`;
@@ -144,9 +146,9 @@ export function patientChooser(patients, activeId, hrefOf) {
 /** How long the counted stock lasts, in words. '' when it cannot be worked out. */
 export function stockPhrase(si) {
   if (!si.tracked) return '';
-  if (si.out) return 'دوا ختم ہو گئی ہے';
-  if (si.enough) return si.end < careDay() ? 'لکھی ہوئی مدت پوری ہو چکی ہے' : `آخری دن (${fmtDate(si.end)}) تک کافی ہے`;
+  if (si.out) return tr('دوا ختم ہو گئی ہے');
+  if (si.enough) return si.end < careDay() ? tr('لکھی ہوئی مدت پوری ہو چکی ہے') : tr`آخری دن (${fmtDate(si.end)}) تک کافی ہے`;
   if (si.daysLeft === null) return '';
-  return si.daysLeft < 1 ? 'ایک دن سے بھی کم کی دوا باقی ہے' : `تقریباً ${si.daysLeft} دن کی دوا باقی ہے`;
+  return si.daysLeft < 1 ? tr('ایک دن سے بھی کم کی دوا باقی ہے') : tr`تقریباً ${si.daysLeft} دن کی دوا باقی ہے`;
 }
 export { fmtClock };

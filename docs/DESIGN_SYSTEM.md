@@ -25,6 +25,7 @@ The four time colours are used only for time. Status never relies on colour alon
 - Urdu: **Noto Nastaliq Urdu** (bundled woff2, Arabic subset, 400/700), `line-height` ≥ 2.0; no fixed heights on text boxes; inputs use padding, not height.
 - Latin and digits fall back to the system sans (Roboto on Android) via `unicode-range`, so English medicine names and numbers stay crisp.
 - Base size 20 px, or 24 px in the large setting. Every other size is relative to it, so the whole app grows together.
+- English and Roman Urdu pages use the system sans everywhere and tighter lines (`--lh`). Urdu names on such pages keep Nastaliq and its line height.
 - English names inside Urdu are wrapped in `<bdi>`/`dir="auto"` to keep bidi order correct.
 
 ## Spacing and shape
@@ -41,8 +42,11 @@ The four time colours are used only for time. Status never relies on colour alon
 - **Empty state**: illustration + one sentence + one action.
 - **Error state**: red border + icon + message tied with `aria-describedby`.
 - **Loading**: skeleton text "ایک لمحہ…" with spinner that respects reduced motion.
-- **Speaker button**: 48 px high, same top-left position on every screen.
+- **Speaker and globe buttons**: 48 px high, always together at the end of the top bar (left in Urdu, right in English and Roman Urdu). The globe opens the three languages, each written in its own script.
 - **Project Mode badge**: small purple label with the principle's number and name on major components when enabled.
+
+## Direction
+The layout uses logical properties (`inline-start`, `inline-end`), so it turns around with `dir`. Arrows and the before/after food pictures are mirrored with it. Order of time is therefore always the reading direction.
 
 ## Icons (original SVG, `js/icons.js`)
 Sun-rise, sun, sunset, moon; plate (before/after/neutral sequences read right-to-left); glass of water; tablet, capsule, syrup bottle, dropper, inhaler, tube, syringe; speaker, mic, camera, tick, clock, pause, help, phone, print, share, QR, calendar, shield, stethoscope, family, box, gear, back, close, plus, edit, trash, warning.

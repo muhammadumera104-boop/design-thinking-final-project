@@ -1,4 +1,5 @@
 // Print and family tools: stickers, lock-screen wallpaper, emergency screen/card and the versioned QR list.
+import { tr } from '../i18n.js';
 import { html, raw, TYPE, FOOD, AppError, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { careDay, fmtDate } from '../time.js';
@@ -19,7 +20,7 @@ export async function stickers({ params }) {
   const meds = await model.currentMeds(patient.id);
   const photos = await photoMap(meds);
   return {
-    title: 'اسٹیکر',
+    title: tr('اسٹیکر'),
     help: 'stickers',
     nav: 'more',
     back: '#/more',
@@ -34,7 +35,7 @@ export async function stickers({ params }) {
       </form>
       <div class="img-box stack" data-pm="4"></div>
       ${imgButtons()}
-      ${note('پرنٹ کرتے وقت "اصل سائز" (100%) چنیں۔ A4 کاغذ پر 10 اسٹیکر آتے ہیں۔')}` : noMeds(patient)}
+      ${note(tr('پرنٹ کرتے وقت "اصل سائز" (100%) چنیں۔ A4 کاغذ پر 10 اسٹیکر آتے ہیں۔'))}` : noMeds(patient)}
     </section>`,
     mount(root) {
       const form = root.querySelector('#st');
@@ -44,7 +45,7 @@ export async function stickers({ params }) {
         const list = chosen();
         if (!list.length) return [];
         return Promise.all((await drawStickers(list, +form.elements.namedItem('copies').value)).map(toBlob));
-      }, { title: `اسٹیکر — ${patient.name}`, file: `stickers-${careDay()}.png`, shareText: 'اسٹیکر کی تصویر میں دواؤں کے نام ہیں۔', alt: 'دواؤں کے اسٹیکر', guard: () => cardReady(patient), zoom: true });
+      }, { title: tr`اسٹیکر — ${patient.name}`, file: `stickers-${careDay()}.png`, shareText: tr('اسٹیکر کی تصویر میں دواؤں کے نام ہیں۔'), alt: tr('دواؤں کے اسٹیکر'), guard: () => cardReady(patient), zoom: true });
       form.addEventListener('change', () => t.redraw());
       return t.cleanup;
     },
@@ -59,7 +60,7 @@ export async function wallpaper({ params }) {
   const photos = await photoMap(meds);
   const sw = (m, k) => m.share?.wallpaper?.[k] === true;
   return {
-    title: 'لاک سکرین',
+    title: tr('لاک سکرین'),
     help: 'wallpaper',
     nav: 'more',
     back: '#/more',
@@ -73,13 +74,13 @@ export async function wallpaper({ params }) {
           <div class="med-row flat">${medPhoto(m, photos[m.id])}<div class="med-text"><div class="med-name">${bdi(model.medName(m))}</div></div></div>
           <label class="switch"><input type="checkbox" data-k="on" ${sw(m, 'on') ? raw('checked') : ''}><span>تصویر میں شامل کریں</span></label>
           <div class="stack wp-more" ${sw(m, 'on') ? '' : raw('hidden')}>
-            <label class="switch"><input type="checkbox" data-k="name" ${sw(m, 'name') ? raw('checked') : ''}><span>دوا کا نام دکھائیں (ورنہ صرف "${TYPE[m.type]?.label || 'دوا'}")</span></label>
+            <label class="switch"><input type="checkbox" data-k="name" ${sw(m, 'name') ? raw('checked') : ''}><span>دوا کا نام دکھائیں (ورنہ صرف "${TYPE[m.type]?.label || tr('دوا')}")</span></label>
             <label class="switch"><input type="checkbox" data-k="photo" ${sw(m, 'photo') ? raw('checked') : ''}><span>دوا کی تصویر دکھائیں</span></label>
           </div>
         </div>`)}
       </form>
       <div class="img-box wallpaper-box"></div>
-      ${imgButtons('پرنٹ')}
+      ${imgButtons(tr('پرنٹ'))}
       <details class="card"><summary>${icon('help')}<span>لاک سکرین پر کیسے لگائیں؟</span></summary>
         <ol><li>"بھیجیں یا محفوظ کریں" دبا کر تصویر فون میں محفوظ کریں۔</li><li>فون کی گیلری میں تصویر کھولیں۔</li><li>"وال پیپر کے طور پر لگائیں" اور پھر "لاک سکرین" چنیں۔</li></ol>
         <p class="hint">اوپر کا حصہ خالی رکھا گیا ہے تاکہ گھڑی کے نیچے دوائیں نظر آئیں۔</p></details>` : noMeds(patient)}
@@ -87,7 +88,7 @@ export async function wallpaper({ params }) {
     mount(root) {
       const form = root.querySelector('#wp');
       if (!form) return null;
-      const t = imageTools(root, async () => (meds.some((m) => sw(m, 'on')) ? [await toBlob(await drawWallpaper(meds))] : []), { none: 'ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کیا دکھانا ہے۔', title: 'لاک سکرین', file: `lockscreen-${careDay()}.png`, shareText: 'اس تصویر میں مریض کا نام نہیں، مگر دواؤں کے نام ہو سکتے ہیں۔', alt: 'لاک سکرین کے لیے دواؤں کی تصویر', guard: () => cardReady(patient) });
+      const t = imageTools(root, async () => (meds.some((m) => sw(m, 'on')) ? [await toBlob(await drawWallpaper(meds))] : []), { none: tr('ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کیا دکھانا ہے۔'), title: tr('لاک سکرین'), file: `lockscreen-${careDay()}.png`, shareText: tr('اس تصویر میں مریض کا نام نہیں، مگر دواؤں کے نام ہو سکتے ہیں۔'), alt: tr('لاک سکرین کے لیے دواؤں کی تصویر'), guard: () => cardReady(patient) });
       const save = async (m, change) => {
         m.share = { ...(m.share || {}), wallpaper: { ...(m.share?.wallpaper || {}), ...change } };
         await model.patchMed(m.id, (x) => { x.share = m.share; });
@@ -117,15 +118,15 @@ export async function emergency({ params }) {
   const e = patient.emergency || {};
   const tel = (n) => String(n || '').replace(/[^\d+]/g, '');
   return {
-    title: 'ایمرجنسی',
+    title: tr('ایمرجنسی'),
     help: 'emergency',
     nav: pm ? false : 'more',
     back: pm ? '#/patient' : canEdit() ? '#/more' : ({ doctor: '#/doctor', pharmacist: '#/pharmacist', patient: '#/patient' }[role()] || '#/more'),
     html: html`<section class="page emergency">
       <h1>ایمرجنسی</h1>
       <a class="btn btn-danger btn-xl btn-wide" href="tel:1122" data-pm="1,3">${icon('phone')}<span>ریسکیو 1122 پر فون کریں</span></a>
-      ${e.familyPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.familyPhone)}">${icon('phone')}<span>${e.familyName || 'گھر والے'}: <bdi dir="ltr">${e.familyPhone}</bdi></span></a>` : ''}
-      ${e.contactPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.contactPhone)}">${icon('phone')}<span>${e.contactName || 'دوسرا نمبر'}: <bdi dir="ltr">${e.contactPhone}</bdi></span></a>` : ''}
+      ${e.familyPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.familyPhone)}">${icon('phone')}<span>${e.familyName || tr('گھر والے')}: <bdi dir="ltr">${e.familyPhone}</bdi></span></a>` : ''}
+      ${e.contactPhone ? html`<a class="btn btn-secondary btn-lg btn-wide" href="tel:${tel(e.contactPhone)}">${icon('phone')}<span>${e.contactName || tr('دوسرا نمبر')}: <bdi dir="ltr">${e.contactPhone}</bdi></span></a>` : ''}
       <p class="note danger">${icon('warning')}<span>${SAFETY.emergency}</span></p>
       <article class="card">
         <h2>${icon('user')}<span>${bdi(patient.name)}</span></h2>
@@ -151,7 +152,7 @@ export async function emergency({ params }) {
     </section>`,
     mount(root) {
       if (pm) return null;
-      const t = imageTools(root, async () => [await toBlob(await drawEmergency(patient, meds))], { title: `ایمرجنسی کارڈ — ${patient.name}`, file: `emergency-card.png`, shareText: 'اس کارڈ میں مریض کا نام، فون نمبر اور دوائیں ہیں۔ صرف بھروسے والے شخص کو بھیجیں۔', alt: 'ایمرجنسی کارڈ', guard: () => cardReady(patient), wallet: true });
+      const t = imageTools(root, async () => [await toBlob(await drawEmergency(patient, meds))], { title: tr`ایمرجنسی کارڈ — ${patient.name}`, file: `emergency-card.png`, shareText: tr('اس کارڈ میں مریض کا نام، فون نمبر اور دوائیں ہیں۔ صرف بھروسے والے شخص کو بھیجیں۔'), alt: tr('ایمرجنسی کارڈ'), guard: () => cardReady(patient), wallet: true });
       return t.cleanup;
     },
   };
@@ -160,14 +161,14 @@ export async function emergency({ params }) {
 // ---------------- versioned QR (no name, photos or audio) ----------------
 export const QR_VERSION = 1;
 export function qrPayload(meds) {
-  return [`DAWAI-CARD v${QR_VERSION}`, `تاریخ: ${fmtDate(careDay())}`, medsText(meds, { withNames: true }), 'یہ فہرست گھر والوں نے لکھی ہے۔ ' + 'ڈاکٹر یا فارماسسٹ سے پوچھیں۔'].join('\n');
+  return [`DAWAI-CARD v${QR_VERSION}`, tr`تاریخ: ${fmtDate(careDay())}`, medsText(meds, { withNames: true }), tr('یہ فہرست گھر والوں نے لکھی ہے۔ ') + tr('ڈاکٹر یا فارماسسٹ سے پوچھیں۔')].join('\n');
 }
 export async function qr({ params }) {
   const patient = await model.getPatient(params.pid);
   if (!patient) return { redirect: '#/more' };
   const meds = await model.currentMeds(patient.id);
   return {
-    title: 'کیو آر کوڈ',
+    title: tr('کیو آر کوڈ'),
     help: 'qr',
     nav: 'more',
     back: '#/more',
@@ -181,7 +182,7 @@ export async function qr({ params }) {
         <div class="img-box qr-box"></div>
         ${imgButtons()}
         <details class="card"><summary>${icon('eye')}<span>کوڈ میں کیا لکھا ہے؟</span></summary><pre class="summary-box" id="qr-text"></pre></details>
-        ${note('کوئی بھی فون کیمرہ اس کوڈ کو پڑھ کر یہ فہرست دیکھ سکتا ہے۔ یہ کوڈ کسی کی شناخت یا دوا کے اصلی ہونے کا ثبوت نہیں۔')}` : noMeds(patient)}
+        ${note(tr('کوئی بھی فون کیمرہ اس کوڈ کو پڑھ کر یہ فہرست دیکھ سکتا ہے۔ یہ کوڈ کسی کی شناخت یا دوا کے اصلی ہونے کا ثبوت نہیں۔'))}` : noMeds(patient)}
     </section>`,
     mount(root) {
       const form = root.querySelector('#qrf');
@@ -196,7 +197,7 @@ export async function qr({ params }) {
         const code = makeQR(text);
         if (!code) throw new AppError('qr-long');
         return [await toBlob(await drawQrCard(code, list.length))];
-      }, { none: 'ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کوڈ میں کیا ہو۔', title: 'دواؤں کا کیو آر کوڈ', file: `qr-${careDay()}.png`, shareText: 'اس کوڈ میں دواؤں کے نام ہیں مگر مریض کا نام نہیں۔', alt: 'دواؤں کی فہرست کا کیو آر کوڈ', guard: () => cardReady(patient) });
+      }, { none: tr('ابھی کوئی دوا نہیں چنی گئی۔ اوپر سے خود چنیں کہ کوڈ میں کیا ہو۔'), title: tr('دواؤں کا کیو آر کوڈ'), file: `qr-${careDay()}.png`, shareText: tr('اس کوڈ میں دواؤں کے نام ہیں مگر مریض کا نام نہیں۔'), alt: tr('دواؤں کی فہرست کا کیو آر کوڈ'), guard: () => cardReady(patient) });
       const save = async (m, yes) => {
         m.share = { ...(m.share || {}), qr: { on: yes } };
         await model.patchMed(m.id, (x) => { x.share = m.share; });

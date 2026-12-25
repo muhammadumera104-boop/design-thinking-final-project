@@ -1,4 +1,5 @@
 // Shared UI pieces: toast, sheets (dialogs), hold-to-confirm, form helpers, Project Mode labels.
+import { tr, DIR, LANG, LANGUAGES, setLanguage } from './i18n.js';
 import { html, raw, esc, byId, qsa, dirOf } from './util.js';
 import { icon } from './icons.js';
 import { PRINCIPLES } from './strings.js';
@@ -11,6 +12,21 @@ export function decoratePM(root = document) {
     const ns = el.dataset.pm.split(',').map((n) => n.trim()).filter((n) => PRINCIPLES[n]);
     el.dataset.pmLabel = ns.map((n) => `${n}: ${PRINCIPLES[n].ur}`).join(' · ');
   }
+}
+
+/** A name or note in Urdu letters on an English or Roman Urdu page needs the taller Nastaliq line. */
+export function markUrdu() {
+  if (DIR !== 'ltr') return;
+  const look = (node) => {
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let t = node.nodeType === Node.TEXT_NODE ? node : walk.nextNode(); t; t = walk.nextNode()) {
+      const el = t.parentElement;
+      if (el && dirOf(t.data) === 'rtl' && !el.closest('[dir="rtl"]')) el.classList.add('has-urdu');
+    }
+  };
+  new MutationObserver((list) => {
+    for (const m of list) { if (m.type === 'characterData') look(m.target); else m.addedNodes.forEach(look); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 // ---------- live region ----------
@@ -46,7 +62,7 @@ function dateHints(root) {
     h.textContent = fmtDate(inp.value, { weekday: true });
   }
 }
-const typedDir = (el) => { el.dir = el.value ? dirOf(el.value) : 'rtl'; };
+const typedDir = (el) => { el.dir = el.value ? dirOf(el.value) : DIR; };
 /** Call after new form fields appear: dates in words, and the right reading direction for what is typed. */
 export function prepareFields(root = document) {
   dateHints(root);
@@ -65,7 +81,7 @@ export function monthField({ name, label, value = '', hint = '' }) {
     ${hint ? html`<span class="hint">${hint}</span>` : ''}</fieldset>`;
 }
 /** Message when only a month or only a year was chosen, otherwise ''. */
-export const monthProblem = (root) => (root.querySelector('[data-month-field][data-partial="1"]') ? 'میعاد کے لیے مہینہ اور سال دونوں چنیں، یا دونوں خالی چھوڑیں۔' : '');
+export const monthProblem = (root) => (root.querySelector('[data-month-field][data-partial="1"]') ? tr('میعاد کے لیے مہینہ اور سال دونوں چنیں، یا دونوں خالی چھوڑیں۔') : '');
 document.addEventListener('input', (e) => {
   if (e.target.type === 'date') dateHints(e.target.parentElement);
   if (e.target.dataset?.typed === '') typedDir(e.target);
@@ -169,7 +185,10 @@ function trapFocus(container, e) {
 /** Removes open sheets without touching history: used when the page itself changes (a link inside a sheet, a new route). */
 export function closeAllSheets() { while (stack.length) stack[stack.length - 1].close(undefined, true); }
 
-export async function confirmSheet({ title, text = '', body = '', ok = 'ہاں', cancel = 'نہیں', danger = false, okIcon = '' }) {
+/** The word that has to be typed before everything is deleted, in the chosen language. */
+export const isDeleteWord = (v) => v.trim().toLowerCase() === tr('مٹائیں').toLowerCase();
+
+export async function confirmSheet({ title, text = '', body = '', ok = tr('ہاں'), cancel = tr('نہیں'), danger = false, okIcon = '' }) {
   const v = await openSheet({
     title,
     body: body || html`<p class="lead">${text}</p>`,
@@ -181,8 +200,21 @@ export async function confirmSheet({ title, text = '', body = '', ok = 'ہاں',
   return v === true;
 }
 
+// ---------- language of the screens ----------
+/** The three languages side by side. Every name is written in its own script, so it is found without reading the current one. */
+export const languageSeg = () => html`<div class="seg lang-seg" role="group" aria-label="زبان">${LANGUAGES.map((l) => html`<button type="button" class="seg-btn" data-lang-set="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.label}</button>`)}</div>`;
+export async function chooseLanguage() {
+  const key = await openSheet({
+    title: tr('زبان چنیں'),
+    body: html`<div class="stack">${LANGUAGES.map((l) => html`<button type="button" class="btn ${l.key === LANG ? 'btn-primary' : 'btn-secondary'} btn-xl btn-wide" data-pick="${l.key}" lang="${l.tag}" dir="${l.dir}" aria-pressed="${String(l.key === LANG)}">${l.key === LANG ? icon('tick') : ''}<span>${l.label}</span></button>`)}
+      ${note(tr('آواز ہر زبان میں اردو ہی رہے گی۔ جو نام اور ہدایت آپ نے خود لکھی ہے، وہ ویسی ہی رہے گی۔'))}</div>`,
+    onMount: (root, close) => on(root, 'click', '[data-pick]', (e, el) => close(el.dataset.pick)),
+  });
+  if (key) setLanguage(key);
+}
+
 /** Simple form sheet: fields = [{name,label,type,value,required,attrs}] → values object or null. */
-export function formSheet({ title, intro = '', fields, ok = 'محفوظ کریں', okIcon = 'tick', danger = false, validate = null }) {
+export function formSheet({ title, intro = '', fields, ok = tr('محفوظ کریں'), okIcon = 'tick', danger = false, validate = null }) {
   return openSheet({
     title,
     body: html`<form class="stack" novalidate data-sheet-form>
@@ -197,7 +229,7 @@ export function formSheet({ title, intro = '', fields, ok = 'محفوظ کریں
         e.preventDefault();
         const values = Object.fromEntries(fields.map((f) => [f.name, f.type === 'checkbox' ? form.elements[f.name].checked : form.elements[f.name].value.trim()]));
         const missing = fields.find((f) => f.required && !values[f.name]);
-        const err = missing ? `«${missing.label.replace(/[؟?]\s*$/, '')}» لکھنا ضروری ہے۔` : monthProblem(form) || validate?.(values);
+        const err = missing ? tr`«${missing.label.replace(/[؟?]\s*$/, '')}» لکھنا ضروری ہے۔` : monthProblem(form) || validate?.(values);
         if (err) { const p = form.querySelector('[data-form-err]'); p.textContent = err; p.hidden = false; return; }
         close(values);
       });

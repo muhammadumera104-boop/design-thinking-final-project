@@ -4,6 +4,8 @@ An Urdu-first, visual and voice medicine card for Pakistani households. A family
 
 **Live site:** https://dt-final-project-kappa.vercel.app
 
+The screens can be shown in **Urdu, English or Roman Urdu**; the voice is always Urdu.
+
 It is an installable web app (PWA) in plain HTML, CSS and JavaScript. No npm, no build step, no backend. All patient data stays in the browser of that phone.
 
 > **The app never gives medical advice.** It does not suggest a medicine, dose or time, does not read prescriptions, and does not judge blood pressure or sugar values. Everything on a card was typed and confirmed by the helper.
@@ -38,13 +40,22 @@ The login only decides which screens open on this phone. It is **not security** 
 
 All demo accounts use the password `12345678`.
 
+### Language
+
+Urdu is the language at the first start. The globe button at the top of every screen offers **اردو**, **English** and **Roman Urdu**. The same three buttons are on the login page, in the settings and under **مدد** on the patient's screen. The choice stays on that phone and works offline.
+
+- Cards, prints, stickers, pictures and WhatsApp texts follow the chosen language.
+- Names and instructions that the family typed are never translated.
+- The voice stays Urdu.
+
 ## 2. Test it
 
 1. Sign in as `helper1@gmail.com`. The home page shows a card clearly marked **DEMO**. Press **نمونہ کارڈ کھولیں** to try everything with a made-up patient.
 2. Press **کارڈ بنائیں** and add a medicine with a made-up name. Confirm it with **ٹھیک ہے**.
 3. On the card try **سنیں، پرنٹ، واٹس ایپ، مریض کو دیں**.
 4. On the patient screen press **لے لی**, undo it, then **ابھی نہیں**. Leave by holding **باہر نکلیں** for 3 seconds, or with **دوسرا طریقہ**.
-5. Offline: open the live site once, wait a few seconds, switch on airplane mode, close and open the app again.
+5. Press the globe at the top and choose **English**, then go back to **اردو** the same way.
+6. Offline: open the live site once, wait a few seconds, switch on airplane mode, close and open the app again.
 
 What was really tested, button by button, is in [BUTTON_TEST_REPORT.md](BUTTON_TEST_REPORT.md). The plan is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -107,7 +118,7 @@ There is no way to recover a forgotten password. Make a new backup after every c
 | Path | What it is |
 |---|---|
 | `index.html`, `style.css`, `app.js` | Shell, design, routes |
-| `js/` | Data, dates, audio, drawing, backup; `js/views/` has the screens |
+| `js/` | Data, dates, audio, drawing, backup; `js/views/` has the screens, `js/lang/` the English and Roman Urdu words |
 | `sw.js`, `manifest.json` | Offline mode and installation |
 | `audio/`, `assets/`, `icons/`, `libraries/` | Clips, bundled Urdu font, demo drawings, icons, QR library |
 | `tools/` | Local server, icon maker, service worker stamp (not deployed) |

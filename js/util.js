@@ -1,7 +1,8 @@
 // Small helpers shared by every module. No dependencies.
+import { tr, isEnglish, iso, markupPieces, fill } from './i18n.js';
 
 // ---------- Safe HTML templating ----------
-// html`` escapes every interpolated value unless it is wrapped in raw().
+// html`` escapes every interpolated value unless it is wrapped in raw(). Its own words are shown in the chosen language.
 export class Raw {
   constructor(s) { this.s = s; }
   toString() { return this.s; }
@@ -9,13 +10,15 @@ export class Raw {
 export const raw = (s) => new Raw(s == null ? '' : String(s));
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
 export const esc = (s) => String(s).replace(/[&<>"'`]/g, (c) => ESC[c]);
-function fmt(v) {
+function fmt(v, mark) {
   if (v == null || v === false || v === true) return '';
   if (v instanceof Raw) return v.s;
-  if (Array.isArray(v)) return v.map(fmt).join('');
-  return esc(v);
+  if (Array.isArray(v)) return v.map((x) => fmt(x, mark)).join('');
+  return esc(mark ? mark(v) : v);
 }
 export function html(strings, ...vals) {
+  const translated = markupPieces(strings);
+  if (translated) return new Raw(fill(translated, vals, (v, asIs) => fmt(v, asIs ? null : iso)));
   let out = strings[0];
   for (let i = 0; i < vals.length; i++) out += fmt(vals[i]) + strings[i + 1];
   return new Raw(out);
@@ -91,7 +94,7 @@ const URDU = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 /** Reading direction of a typed name. One Urdu letter is enough for right-to-left. */
 export const dirOf = (s) => (URDU.test(String(s ?? '')) ? 'rtl' : 'ltr');
 /** A typed name inside Urdu text. With the browser's own guess "Panadol گولی 500mg" can come out as "mg گولی 500". */
-export const bdi = (s) => html`<bdi dir="${dirOf(s)}">${s ?? ''}</bdi>`;
+export const bdi = (s) => raw(`<bdi dir="${dirOf(s)}">${esc(s ?? '')}</bdi>`);
 /** Keeps phone numbers and values like "B+" in their own order inside right-to-left plain text (images, messages). */
 export const ltr = (s) => (s ? `\u200E${s}\u200E` : '');
 /** The same amount for Urdu sentences. Without the invisible left-to-right marks a browser shows "7½" as "½7". */
@@ -103,67 +106,69 @@ export function fmtAmount(n) {
 /** Urdu words for an amount, used for speech and the "یعنی" preview. */
 const MASC = new Set(['capsule', 'ml', 'puff', 'piece']);
 export function amountWords(n, unit = '') {
-  if (n === 0.5 && MASC.has(unit)) return 'آدھا';
-  const map = { 0.25: 'چوتھائی', 0.5: 'آدھی', 0.75: 'پون', 1: 'ایک', 1.5: 'ڈیڑھ', 2: 'دو', 2.5: 'ڈھائی', 3: 'تین', 4: 'چار', 5: 'پانچ', 6: 'چھ', 7: 'سات', 8: 'آٹھ', 9: 'نو', 10: 'دس', 12: 'بارہ', 15: 'پندرہ', 20: 'بیس' };
+  if (n === 0.5 && MASC.has(unit)) return tr('آدھا');
+  const map = { 0.25: tr('چوتھائی'), 0.5: tr('آدھی'), 0.75: tr('پون'), 1: tr('ایک'), 1.5: tr('ڈیڑھ'), 2: tr('دو'), 2.5: tr('ڈھائی'), 3: tr('تین'), 4: tr('چار'), 5: tr('پانچ'), 6: tr('چھ'), 7: tr('سات'), 8: tr('آٹھ'), 9: tr('نو'), 10: tr('دس'), 12: tr('بارہ'), 15: tr('پندرہ'), 20: tr('بیس') };
   if (map[n] != null) return map[n];
   const whole = Math.floor(n), frac = round2(n - whole);
   const w = (x) => map[x] ?? String(x);
-  if (frac === 0.5 && whole >= 3) return 'ساڑھے ' + w(whole);
-  if (frac === 0.25 && whole >= 1) return 'سوا ' + w(whole);
-  if (frac === 0.75 && whole >= 1) return 'پونے ' + w(whole + 1);
+  if (frac === 0.5 && whole >= 3) return tr`ساڑھے ${w(whole)}`;
+  if (frac === 0.25 && whole >= 1) return tr`سوا ${w(whole)}`;
+  if (frac === 0.75 && whole >= 1) return isEnglish() ? `${w(whole)} and three quarters` : tr`پونے ${w(whole + 1)}`;
   return fmtAmount(n);
 }
 
 // ---------- Medicine vocabulary ----------
 export const TYPES = [
-  { key: 'tablet', label: 'گولی', icon: 'tablet', unit: 'tablet' },
-  { key: 'capsule', label: 'کیپسول', icon: 'capsule', unit: 'capsule' },
-  { key: 'syrup', label: 'شربت', icon: 'syrup', unit: 'ml' },
-  { key: 'drops', label: 'قطرے', icon: 'drops', unit: 'drops' },
-  { key: 'inhaler', label: 'انہیلر', icon: 'inhaler', unit: 'puff' },
-  { key: 'ointment', label: 'مرہم', icon: 'ointment', unit: 'manual' },
-  { key: 'injection', label: 'انجیکشن', icon: 'injection', unit: 'manual' },
+  { key: 'tablet', get label() { return tr('گولی'); }, icon: 'tablet', unit: 'tablet' },
+  { key: 'capsule', get label() { return tr('کیپسول'); }, icon: 'capsule', unit: 'capsule' },
+  { key: 'syrup', get label() { return tr('شربت'); }, icon: 'syrup', unit: 'ml' },
+  { key: 'drops', get label() { return tr('قطرے'); }, icon: 'drops', unit: 'drops' },
+  { key: 'inhaler', get label() { return tr('انہیلر'); }, icon: 'inhaler', unit: 'puff' },
+  { key: 'ointment', get label() { return tr('مرہم'); }, icon: 'ointment', unit: 'manual' },
+  { key: 'injection', get label() { return tr('انجیکشن'); }, icon: 'injection', unit: 'manual' },
 ];
 export const TYPE = Object.fromEntries(TYPES.map((t) => [t.key, t]));
 export const UNITS = {
-  tablet: { one: 'گولی', many: 'گولیاں' },
-  capsule: { one: 'کیپسول', many: 'کیپسول' },
-  ml: { one: 'ملی لیٹر', many: 'ملی لیٹر' },
-  drops: { one: 'قطرہ', many: 'قطرے' },
-  puff: { one: 'پف', many: 'پف' },
-  piece: { one: 'عدد', many: 'عدد' },
+  tablet: { get one() { return tr('گولی', 'one'); }, get many() { return tr('گولیاں', 'many'); } },
+  capsule: { get one() { return tr('کیپسول', 'one'); }, get many() { return tr('کیپسول', 'many'); } },
+  ml: { get one() { return tr('ملی لیٹر', 'one'); }, get many() { return tr('ملی لیٹر', 'many'); } },
+  drops: { get one() { return tr('قطرہ', 'one'); }, get many() { return tr('قطرے', 'many'); } },
+  puff: { get one() { return tr('پف', 'one'); }, get many() { return tr('پف', 'many'); } },
+  piece: { get one() { return tr('عدد', 'one'); }, get many() { return tr('عدد', 'many'); } },
 };
 /** Units the helper can pick for a dose of each type. 'manual' = written instruction. */
 export const DOSE_UNITS = {
   tablet: ['tablet'], capsule: ['capsule'], syrup: ['ml'], drops: ['drops'], inhaler: ['puff'], ointment: ['manual'], injection: ['manual'],
 };
 export const countableUnit = (u) => !!UNITS[u];
-export const unitWord = (unit, n) => (UNITS[unit] ? (n >= 2 ? UNITS[unit].many : UNITS[unit].one) : '');
+/** English: ½ tablet, 1 tablet, 1½ tablets, 0 tablets. Urdu counts in the plural from two. */
+export const unitWord = (unit, n) => (UNITS[unit] ? ((isEnglish() ? n > 1 || n === 0 : n >= 2) ? UNITS[unit].many : UNITS[unit].one) : '');
 /** "کتنی گولیاں", "کتنے کیپسول": the question word follows the unit's gender. */
-export const howMany = (unit) => `${unit === 'tablet' ? 'کتنی' : 'کتنے'} ${unitWord(unit, 2) || 'عدد'}`;
+export const howMany = (unit) => `${unit === 'tablet' ? tr('کتنی') : tr('کتنے')} ${unitWord(unit, 2) || tr('عدد', 'many')}`;
 /** "1 دوا", "3 دوائیں"; before کا/کی/کو pass true for "3 دواؤں". */
-export const medCount = (n, oblique = false) => `${n} ${n === 1 ? 'دوا' : oblique ? 'دواؤں' : 'دوائیں'}`;
+export const medCount = (n, oblique = false) => (n === 1 ? tr`${n} دوا` : oblique ? tr`${n} دواؤں` : tr`${n} دوائیں`);
 export const FOOD = {
-  before: { label: 'کھانے سے پہلے', icon: 'food-before', speak: 'کھانے سے پہلے لیں' },
-  after: { label: 'کھانے کے بعد', icon: 'food-after', speak: 'کھانے کے بعد لیں' },
-  none: { label: 'کوئی خاص شرط نہیں', icon: 'food-none', speak: 'لیں' },
+  before: { get label() { return tr('کھانے سے پہلے'); }, icon: 'food-before', get speak() { return tr('کھانے سے پہلے لیں'); } },
+  after: { get label() { return tr('کھانے کے بعد'); }, icon: 'food-after', get speak() { return tr('کھانے کے بعد لیں'); } },
+  none: { get label() { return tr('کوئی خاص شرط نہیں'); }, icon: 'food-none', get speak() { return tr('لیں'); } },
 };
 export const PURPOSES = ['بلڈ پریشر', 'شوگر', 'دل', 'کولیسٹرول', 'درد', 'بخار', 'معدہ', 'سانس', 'تھائیرائیڈ', 'نیند', 'وٹامن', 'جراثیم کش (اینٹی بائیوٹک)', 'جلد', 'آنکھ', 'دیگر'];
 export const STORAGE = ['عام درجۂ حرارت پر', 'فریج میں', 'دھوپ اور نمی سے دور', 'دیگر'];
-export const LANGS = { ur: 'اردو', pa: 'پنجابی', ps: 'پشتو', sd: 'سندھی', bal: 'بلوچی', skr: 'سرائیکی' };
+/** These two lists are saved in Urdu and only shown in the chosen language. "دیگر" shows what the helper wrote. */
+export const chosenText = (v, other) => (v === 'دیگر' ? iso(other) : tr(v || ''));
+export const LANGS = { get ur() { return tr('اردو'); }, get pa() { return tr('پنجابی'); }, get ps() { return tr('پشتو'); }, get sd() { return tr('سندھی'); }, get bal() { return tr('بلوچی'); }, get skr() { return tr('سرائیکی'); } };
 export const REASONS = {
-  forgot: 'بھول گئے',
-  refused: 'مریض نے منع کیا',
-  unwell: 'طبیعت خراب تھی',
-  out: 'دوا ختم تھی',
-  other: 'کوئی اور وجہ',
+  get forgot() { return tr('بھول گئے'); },
+  get refused() { return tr('مریض نے منع کیا'); },
+  get unwell() { return tr('طبیعت خراب تھی'); },
+  get out() { return tr('دوا ختم تھی'); },
+  get other() { return tr('کوئی اور وجہ'); },
 };
 
 /** "½ گولی" / "5 ملی لیٹر" / helper's manual text. */
 /** A dose that cannot be read (damaged data) is said openly. An empty space on a card would look like "nothing to note". */
-const NO_DOSE = 'مقدار درج نہیں';
 const readable = (d) => countableUnit(d.unit) && validAmount(d.amount);
-const written = (d) => d.text || (d.on || d.unit ? NO_DOSE : '');
+const written = (d) => iso(d.text) || (d.on || d.unit ? tr('مقدار درج نہیں') : '');
 export function doseText(d) {
   if (!d) return '';
   return readable(d) ? `${fmtAmount(d.amount)} ${unitWord(d.unit, d.amount)}` : written(d);
@@ -195,7 +200,7 @@ export function alikeNames(a, b) {
   return short.every((w, i) => w === long[i]);
 }
 export const isLatin = (s) => /[A-Za-z]/.test(s || '') && !/[\u0600-\u06ff]/.test(s || '');
-export const initial = (s) => (String(s || '').trim()[0] || '؟');
+export const initial = (s) => (String(s || '').trim()[0] || tr('؟'));
 
 // ---------- Base64 ----------
 export function bytesToB64(bytes) {

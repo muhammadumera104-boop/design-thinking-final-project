@@ -1,11 +1,13 @@
+import { tr } from '../i18n.js';
 import { html, medCount, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { SAFETY } from '../strings.js';
-import { listPatients, dayPlan, classify, focusOf, medsOf, changeState, stockInfo } from '../model.js';
+import { listPatients, dayPlan, classify, focusOf, medsOf, changeState, stockInfo, DEMO_NOTE } from '../model.js';
 import { recorderName, setActivePatient } from '../state.js';
+import { personName } from '../accounts.js';
 import { BAND, careDay, fmtDate } from '../time.js';
 import { cardHtml, progress, faceOf } from './parts.js';
-import { demoMeds, createDemo, DEMO_NOTE } from '../demo.js';
+import { demoMeds, createDemo } from '../demo.js';
 import { note, safety, on, toast } from '../ui.js';
 
 export default async function home() {
@@ -24,12 +26,12 @@ export default async function home() {
   const hasDemo = patients.some((p) => p.isDemo);
 
   return {
-    title: 'دوائی کارڈ',
+    title: tr('دوائی کارڈ'),
     help: 'home',
     nav: 'home',
     html: html`<section class="page home">
       <div class="hello">
-        <h1>السلام علیکم${recorderName() ? html`، ${bdi(recorderName())}` : ''}</h1>
+        <h1>السلام علیکم${recorderName() ? html`، ${bdi(personName(recorderName()))}` : ''}</h1>
         <p class="sub">${fmtDate(today, { weekday: true })}</p>
       </div>
 
@@ -38,10 +40,10 @@ export default async function home() {
         ${summaries.map(({ p, low, face, prog, f, drafts, due }) => html`<article class="card patient-card" data-pm="1">
           <div class="pc-head">${face}<h3>${bdi(p.name)}${p.isDemo ? html`<span class="pill pill-demo">نمونہ</span>` : ''}</h3>
             <span class="count" aria-label="آج ${prog.total} میں سے ${prog.done} لی گئیں">${prog.total} میں سے ${prog.done}</span></div>
-          <p class="pc-line">${f.now.length ? html`${icon('clock')} ابھی: ${medCount(f.now.length)} (${BAND[f.now[0].slot].label})` : f.next ? html`${icon('clock')} اگلی دوا: ${BAND[f.next.slot].label}` : !prog.total ? 'آج کوئی مقررہ دوا نہیں' : prog.done === prog.total ? html`${icon('tick-circle')} آج کی سب مقررہ دوائیں لے لی گئیں` : 'ابھی کوئی دوا نہیں'}</p>
+          <p class="pc-line">${f.now.length ? html`${icon('clock')} ابھی: ${medCount(f.now.length)} (${BAND[f.now[0].slot].label})` : f.next ? html`${icon('clock')} اگلی دوا: ${BAND[f.next.slot].label}` : !prog.total ? tr('آج کوئی مقررہ دوا نہیں') : prog.done === prog.total ? html`${icon('tick-circle')} آج کی سب مقررہ دوائیں لے لی گئیں` : tr('ابھی کوئی دوا نہیں')}</p>
           ${f.late.length ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(f.late.length, true)} کا اندراج نہیں ہوا</p>` : ''}
           ${drafts ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(drafts)} تصدیق کی منتظر</p>` : ''}
-          ${low ? html`<p class="pc-line warn-text">${icon('box')} ${low === 1 ? '1 دوا ختم ہونے والی ہے یا ختم ہو چکی ہے' : `${medCount(low)} ختم ہونے والی ہیں یا ختم ہو چکی ہیں`}</p>` : ''}
+          ${low ? html`<p class="pc-line warn-text">${icon('box')} ${low === 1 ? tr('1 دوا ختم ہونے والی ہے یا ختم ہو چکی ہے') : tr`${medCount(low)} ختم ہونے والی ہیں یا ختم ہو چکی ہیں`}</p>` : ''}
           ${due ? html`<p class="pc-line warn-text">${icon('warning')} ${medCount(due, true)} کی نئی ہدایت لکھنا باقی ہے۔ کارڈ کھولیں۔</p>` : ''}
           <div class="row wrap">
             <a class="btn btn-primary" href="#/today/${p.id}" data-pm="3">${icon('list')}<span>آج کی دوائیں</span></a>
@@ -73,9 +75,9 @@ export default async function home() {
 
       <section class="demo stack" aria-labelledby="h-demo">
         <h2 id="h-demo" class="section-title">${icon('cards')}<span>نمونہ کارڈ</span><span class="pill pill-demo">DEMO</span></h2>
-        ${note(DEMO_NOTE, 'warn')}
+        ${note(tr(DEMO_NOTE), 'warn')}
         <div class="demo-preview" inert>${demoPreview}</div>
-        <button type="button" class="btn btn-secondary btn-wide" data-act="demo">${icon('play')}<span>${hasDemo ? 'نمونہ کارڈ کھولیں' : 'نمونہ کارڈ آزمائیں'}</span></button>
+        <button type="button" class="btn btn-secondary btn-wide" data-act="demo">${icon('play')}<span>${hasDemo ? tr('نمونہ کارڈ کھولیں') : tr('نمونہ کارڈ آزمائیں')}</span></button>
       </section>
     </section>`,
     mount(root) {
@@ -85,7 +87,7 @@ export default async function home() {
           const p = await createDemo();
           await setActivePatient(p.id);
           location.hash = `#/card/${p.id}`;
-        } catch (err) { toast('نمونہ نہیں بن سکا۔', { kind: 'error' }); el.disabled = false; }
+        } catch (err) { toast(tr('نمونہ نہیں بن سکا۔'), { kind: 'error' }); el.disabled = false; }
       });
     },
   };

@@ -1,13 +1,14 @@
 // Local calendar helpers. Calendar dates are always built from local Date getters,
 // never from toISOString(), so midnight in Pakistan never shifts a record to another day.
+import { tr, isEnglish } from './i18n.js';
 
 export const BANDS = [
-  { key: 'morning', label: 'صبح', icon: 'sunrise', start: '03:00', color: '#FFC93C', ink: '#14231C' },
-  { key: 'noon', label: 'دوپہر', icon: 'sun', start: '12:00', color: '#FF8C2B', ink: '#14231C' },
-  { key: 'evening', label: 'شام', icon: 'sunset', start: '16:00', color: '#B02E74', ink: '#FFFFFF' },
-  { key: 'night', label: 'رات', icon: 'moon', start: '20:00', color: '#1D2B64', ink: '#FFFFFF' },
+  { key: 'morning', get label() { return tr('صبح'); }, icon: 'sunrise', start: '03:00', color: '#FFC93C', ink: '#14231C' },
+  { key: 'noon', get label() { return tr('دوپہر'); }, icon: 'sun', start: '12:00', color: '#FF8C2B', ink: '#14231C' },
+  { key: 'evening', get label() { return tr('شام'); }, icon: 'sunset', start: '16:00', color: '#B02E74', ink: '#FFFFFF' },
+  { key: 'night', get label() { return tr('رات'); }, icon: 'moon', start: '20:00', color: '#1D2B64', ink: '#FFFFFF' },
 ];
-export const ASNEEDED = { key: 'asneeded', label: 'ضرورت کے وقت', icon: 'asneeded', color: '#E7F3EE', ink: '#14231C' };
+export const ASNEEDED = { key: 'asneeded', get label() { return tr('ضرورت کے وقت'); }, icon: 'asneeded', color: '#E7F3EE', ink: '#14231C' };
 export const SLOT_KEYS = BANDS.map((b) => b.key);
 export const BAND = Object.fromEntries([...BANDS, ASNEEDED].map((b) => [b.key, b]));
 
@@ -58,14 +59,17 @@ export function dateTimeOf(day, t) {
 }
 export const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 
-export const MONTHS = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
-export const WEEKDAYS = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
-export const WEEKDAYS_SHORT = WEEKDAYS;
+const MONTH_NAMES = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+export const MONTHS = MONTH_NAMES.map((m) => tr(m));
+const DAY_NAMES = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+export const WEEKDAYS = DAY_NAMES.map((d) => tr(d));
+/** Mon, Tue, … for places with little room. Urdu names are short already. */
+export const WEEKDAYS_SHORT = isEnglish() ? WEEKDAYS.map((d) => d.slice(0, 3)) : WEEKDAYS;
 
 export function fmtDate(s, { weekday: wd = false, year = true } = {}) {
   if (!isDate(s)) return '';
   const d = parseDate(s);
-  return `${wd ? WEEKDAYS[d.getDay()] + '، ' : ''}${d.getDate()} ${MONTHS[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
+  return `${wd ? tr(DAY_NAMES[d.getDay()]) + tr('، ') : ''}${d.getDate()} ${tr(MONTH_NAMES[d.getMonth()])}${year ? ' ' + d.getFullYear() : ''}`;
 }
 export function fmtMonth(s) {
   // 'YYYY-MM' or 'YYYY-MM-DD'
@@ -76,40 +80,41 @@ export function fmtMonth(s) {
 /** Display only: which part of the day a clock time falls in. */
 export function dayPart(t) {
   const h = +t.split(':')[0];
-  if (h >= 3 && h < 12) return 'صبح';
-  if (h >= 12 && h < 16) return 'دوپہر';
-  if (h >= 16 && h < 19) return 'شام';
-  return 'رات';
+  if (h >= 3 && h < 12) return tr('صبح');
+  if (h >= 12 && h < 16) return tr('دوپہر');
+  if (h >= 16 && h < 19) return tr('شام');
+  return tr('رات');
 }
 export function fmtTime(t) {
   if (!isTime(t)) return '';
   const [h, m] = t.split(':').map(Number);
   return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)}`;
 }
-export const fmtClock = (t) => (isTime(t) ? `${dayPart(t)} ${fmtTime(t)}` : '');
+const amPm = (t) => `${fmtTime(t)} ${+t.split(':')[0] < 12 ? 'AM' : 'PM'}`;
+export const fmtClock = (t) => (!isTime(t) ? '' : isEnglish() ? amPm(t) : `${dayPart(t)} ${fmtTime(t)}`);
 /** "صبح 8:00"; when the exact time lies in another part of the day both are shown: "صبح · رات 9:00". */
-export const bandTime = (label, t) => (!isTime(t) ? label : dayPart(t) === label ? `${label} ${fmtTime(t)}` : `${label} · ${fmtClock(t)}`);
+export const bandTime = (label, t) => (!isTime(t) ? label : isEnglish() ? `${label} ${amPm(t)}` : dayPart(t) === label ? `${label} ${fmtTime(t)}` : `${label} · ${fmtClock(t)}`);
 export function spokenTime(t) {
   if (!isTime(t)) return '';
   const [h, m] = t.split(':').map(Number);
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return m ? `${h12} بج کر ${m} منٹ` : `${h12} بجے`;
+  return m ? `${h12} بج کر ${m} منٹ` : `${h12} بجے`; // only ever spoken, so always Urdu
 }
 export function relDay(s, base = today()) {
   const n = diffDays(s, base);
-  if (n === 0) return 'آج';
-  if (n === 1) return 'کل';
-  if (n === 2) return 'پرسوں';
+  if (n === 0) return tr('آج');
+  if (n === 1) return tr('کل');
+  if (n === 2) return tr('پرسوں');
   return fmtDate(s, { year: false });
 }
 /** Heading for a care day: "آج · جمعہ، 25 دسمبر 2026"; days further back show only the date. */
 export function dayTitle(day, cd = careDay()) {
   const full = fmtDate(day, { weekday: true });
-  if (day > cd) return `آنے والا دن · ${full}`;
+  if (day > cd) return tr`آنے والا دن · ${full}`;
   return day >= addDays(cd, -2) ? `${relDay(day, cd)} · ${full}` : full;
 }
 /** "25 دسمبر، صبح 8:05": for paper, where "today" would be wrong by tomorrow. */
-export const fmtStamp = (date, time) => (date ? `${fmtDate(date, { year: false })}، ${fmtClock(time)}` : '');
+export const fmtStamp = (date, time) => (date ? tr`${fmtDate(date, { year: false })}، ${fmtClock(time)}` : '');
 /** "آج صبح 8:05" for a record. */
 export function fmtWhen(atDate, atTime) {
   if (!atDate) return '';

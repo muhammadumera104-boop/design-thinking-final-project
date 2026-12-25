@@ -1,4 +1,5 @@
 // Recording doses: taken, not now, not taken, undo. Shared by Today, Patient mode and Missed.
+import { tr } from '../i18n.js';
 import { html, REASONS, AppError, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BAND, careDay, hm, addDays, dateStr, isTime, fmtClock } from '../time.js';
@@ -8,7 +9,7 @@ import { openSheet, toast, note, confirmSheet } from '../ui.js';
 import { speakText } from '../audio.js';
 
 /** Reason sheet with the four fixed reasons (+ other). Resolves { reason, reasonText } or null. */
-export async function askReason(title = 'دوا کیوں نہیں لی؟', { big = false } = {}) {
+export async function askReason(title = tr('دوا کیوں نہیں لی؟'), { big = false } = {}) {
   const keys = ['forgot', 'refused', 'unwell', 'out'];
   const v = await openSheet({
     title,
@@ -37,7 +38,7 @@ export async function askReason(title = 'دوا کیوں نہیں لی؟', { big
 export async function askTime(item) {
   const isToday = item.date === careDay();
   const v = await openSheet({
-    title: 'دوا کب دی تھی؟',
+    title: tr('دوا کب دی تھی؟'),
     body: html`<p class="lead">${BAND[item.slot].label} کی دوا: ${bdi(model.medName(item.med))}</p>
       <label class="field"><span class="field-label">وقت</span><input type="time" name="t" value="${isToday ? hm() : ''}" required></label>
       <p class="err" hidden role="alert"></p>
@@ -45,10 +46,10 @@ export async function askTime(item) {
     onMount: (root, close) => {
       root.querySelector('[data-ok]').addEventListener('click', () => {
         const t = root.querySelector('input[name=t]').value;
-        if (!isTime(t)) { const er = root.querySelector('.err'); er.textContent = 'وقت لکھیں۔'; er.hidden = false; return; }
+        if (!isTime(t)) { const er = root.querySelector('.err'); er.textContent = tr('وقت لکھیں۔'); er.hidden = false; return; }
         const h = +t.slice(0, 2);
         const atDate = h < 3 ? addDays(item.date, 1) : item.date;
-        if (`${atDate} ${t}` > `${dateStr(new Date())} ${hm()}`) { const er = root.querySelector('.err'); er.textContent = 'آنے والا وقت درج نہیں ہو سکتا۔'; er.hidden = false; return; }
+        if (`${atDate} ${t}` > `${dateStr(new Date())} ${hm()}`) { const er = root.querySelector('.err'); er.textContent = tr('آنے والا وقت درج نہیں ہو سکتا۔'); er.hidden = false; return; }
         close({ atDate, atTime: t });
       });
     },
@@ -62,18 +63,18 @@ export async function takeItem(item, { patientMode = false, onUndo = null, askWh
     let opt = {};
     if (item.when === 'later' && item.date === careDay()) {
       const ok = await confirmSheet({
-        title: patientMode ? 'اس دوا کا وقت ابھی نہیں آیا' : 'وقت سے پہلے؟',
-        text: `${BAND[item.slot].label} کی دوا کا وقت ابھی نہیں آیا۔ کیا یہ دوا ابھی لے لی ہے؟`,
-        ok: 'ہاں، لے لی',
+        title: patientMode ? tr('اس دوا کا وقت ابھی نہیں آیا') : tr('وقت سے پہلے؟'),
+        text: tr`${BAND[item.slot].label} کی دوا کا وقت ابھی نہیں آیا۔ کیا یہ دوا ابھی لے لی ہے؟`,
+        ok: tr('ہاں، لے لی'),
         okIcon: 'tick',
-        cancel: 'نہیں',
+        cancel: tr('نہیں'),
       });
       if (!ok) return null;
     }
     if (item.slot === 'asneeded' && item.taken.length) {
       const last = item.taken[item.taken.length - 1];
       if (Date.now() - last.at < 2 * 60 * 1000) {
-        const ok = await confirmSheet({ title: 'دوبارہ درج کریں؟', text: `یہ دوا ابھی ${fmtClock(last.atTime)} پر درج ہوئی ہے۔ کیا واقعی دوبارہ لی ہے؟`, ok: 'ہاں، دوبارہ لی', cancel: 'نہیں' });
+        const ok = await confirmSheet({ title: tr('دوبارہ درج کریں؟'), text: tr`یہ دوا ابھی ${fmtClock(last.atTime)} پر درج ہوئی ہے۔ کیا واقعی دوبارہ لی ہے؟`, ok: tr('ہاں، دوبارہ لی'), cancel: tr('نہیں') });
         if (!ok) return null;
       }
     }
@@ -84,56 +85,56 @@ export async function takeItem(item, { patientMode = false, onUndo = null, askWh
     }
     const rec = await model.recordDose(item, 'taken', opt);
     if (navigator.vibrate) { try { navigator.vibrate(60); } catch { /* ignore */ } }
-    toast(`لے لی — ${model.medName(item.med)}`, {
+    toast(tr`لے لی — ${model.medName(item.med)}`, {
       kind: 'ok',
-      action: 'واپس کریں',
+      action: tr('واپس کریں'),
       timeout: 10000,
-      onAction: async () => { await model.undoDose(rec.id); toast('اندراج واپس ہو گیا۔'); onUndo?.(); },
+      onAction: async () => { await model.undoDose(rec.id); toast(tr('اندراج واپس ہو گیا۔')); onUndo?.(); },
     });
-    if (patientMode) speakText('دوا کا اندراج ہو گیا۔', 'ui-taken');
+    if (patientMode) speakText('ui-taken');
     return rec;
   } catch (e) {
-    toast(e instanceof AppError ? errorText(e) : 'درج نہیں ہو سکا۔ دوبارہ کوشش کریں۔', { kind: 'error' });
+    toast(e instanceof AppError ? errorText(e) : tr('درج نہیں ہو سکا۔ دوبارہ کوشش کریں۔'), { kind: 'error' });
     return null;
   }
 }
 
 export async function notNowItem(item, { patientMode = false } = {}) {
-  const r = await askReason(patientMode ? 'ابھی کیوں نہیں؟' : 'ابھی نہیں — وجہ؟', { big: patientMode });
+  const r = await askReason(patientMode ? tr('ابھی کیوں نہیں؟') : tr('ابھی نہیں — وجہ؟'), { big: patientMode });
   if (!r) return null;
   try {
     const rec = await model.recordDose(item, 'notnow', r);
-    if (patientMode) speakText('ٹھیک ہے۔ ڈاکٹر یا فارماسسٹ سے پوچھیں۔', 'ui-notnow');
+    if (patientMode) speakText('ui-notnow');
     const back = await openSheet({
-      title: 'درج ہو گیا',
+      title: tr('درج ہو گیا'),
       body: html`<p class="lead">${icon('pause')} ابھی نہیں — ${r.reasonText || REASONS[r.reason]}</p>${note(SAFETY.askBoth, 'warn')}`,
-      actions: [{ label: 'ٹھیک ہے', value: true }, { label: 'اندراج واپس کریں', value: 'undo', icon: 'undo' }],
+      actions: [{ label: tr('ٹھیک ہے'), value: true }, { label: tr('اندراج واپس کریں'), value: 'undo', icon: 'undo' }],
     });
-    if (back === 'undo') { await model.undoDose(rec.id); toast('اندراج واپس ہو گیا۔'); }
+    if (back === 'undo') { await model.undoDose(rec.id); toast(tr('اندراج واپس ہو گیا۔')); }
     return rec;
   } catch (e) {
-    toast(e instanceof AppError ? errorText(e) : 'درج نہیں ہو سکا۔', { kind: 'error' });
+    toast(e instanceof AppError ? errorText(e) : tr('درج نہیں ہو سکا۔'), { kind: 'error' });
     return null;
   }
 }
 
 export async function missedItem(item) {
-  const r = await askReason('دوا نہیں لی — وجہ؟');
+  const r = await askReason(tr('دوا نہیں لی — وجہ؟'));
   if (!r) return null;
   try {
     const rec = await model.recordDose(item, 'missed', r);
-    toast(`درج ہو گیا۔ ${SAFETY.missed}`, { timeout: 7000 });
+    toast(tr`درج ہو گیا۔ ${SAFETY.missed}`, { timeout: 7000 });
     return rec;
   } catch (e) {
-    toast(e instanceof AppError ? errorText(e) : 'درج نہیں ہو سکا۔', { kind: 'error' });
+    toast(e instanceof AppError ? errorText(e) : tr('درج نہیں ہو سکا۔'), { kind: 'error' });
     return null;
   }
 }
 
 export async function undoRecord(rec) {
-  const ok = await confirmSheet({ title: 'اندراج واپس کریں؟', text: 'یہ اندراج "واپس کیا گیا" کے طور پر محفوظ رہے گا۔ اگر دوا لی گئی تھی تو اسٹاک بھی واپس ہو جائے گا۔', ok: 'ہاں، واپس کریں', cancel: 'نہیں' });
+  const ok = await confirmSheet({ title: tr('اندراج واپس کریں؟'), text: tr('یہ اندراج "واپس کیا گیا" کے طور پر محفوظ رہے گا۔ اگر دوا لی گئی تھی تو اسٹاک بھی واپس ہو جائے گا۔'), ok: tr('ہاں، واپس کریں'), cancel: tr('نہیں') });
   if (!ok) return false;
   await model.undoDose(rec.id);
-  toast('اندراج واپس ہو گیا۔');
+  toast(tr('اندراج واپس ہو گیا۔'));
   return true;
 }

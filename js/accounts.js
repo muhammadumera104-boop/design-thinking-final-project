@@ -1,13 +1,14 @@
 // Demo accounts requested by the team. This login runs only in the browser:
 // emails and salted SHA-256 hashes are public in this file, so it is NOT security.
 // It only decides which part of the app opens on this phone.
+import { tr } from './i18n.js';
 
 export const ROLE_INFO = {
-  helper: { label: 'گھر والے / مددگار', short: 'مددگار', icon: 'family', home: '#/home', note: 'کارڈ بنائیں اور دوا کا حساب رکھیں' },
-  patient: { label: 'مریض', short: 'مریض', icon: 'user', home: '#/patient', note: 'صرف اپنی دوا دیکھیں اور سنیں' },
-  doctor: { label: 'ڈاکٹر', short: 'ڈاکٹر', icon: 'stethoscope', home: '#/doctor', note: 'رپورٹ دیکھیں (تبدیلی نہیں)' },
-  pharmacist: { label: 'فارماسسٹ', short: 'فارماسسٹ', icon: 'box', home: '#/pharmacist', note: 'اسٹاک اور میعاد دیکھیں (تبدیلی نہیں)' },
-  admin: { label: 'ایڈمن', short: 'ایڈمن', icon: 'shield', home: '#/home', note: 'سب کچھ، اور ٹیم کی سیٹنگ' },
+  helper: { get label() { return tr('گھر والے / مددگار'); }, get short() { return tr('مددگار'); }, icon: 'family', home: '#/home', get note() { return tr('کارڈ بنائیں اور دوا کا حساب رکھیں'); } },
+  patient: { get label() { return tr('مریض'); }, get short() { return tr('مریض'); }, icon: 'user', home: '#/patient', get note() { return tr('صرف اپنی دوا دیکھیں اور سنیں'); } },
+  doctor: { get label() { return tr('ڈاکٹر'); }, get short() { return tr('ڈاکٹر'); }, icon: 'stethoscope', home: '#/doctor', get note() { return tr('رپورٹ دیکھیں (تبدیلی نہیں)'); } },
+  pharmacist: { get label() { return tr('فارماسسٹ'); }, get short() { return tr('فارماسسٹ'); }, icon: 'box', home: '#/pharmacist', get note() { return tr('اسٹاک اور میعاد دیکھیں (تبدیلی نہیں)'); } },
+  admin: { get label() { return tr('ایڈمن'); }, get short() { return tr('ایڈمن'); }, icon: 'shield', home: '#/home', get note() { return tr('سب کچھ، اور ٹیم کی سیٹنگ'); } },
 };
 export const ROLE_ORDER = ['helper', 'patient', 'doctor', 'pharmacist', 'admin'];
 
@@ -34,6 +35,9 @@ export const ACCOUNTS = [
   { email: "pharmacist4@gmail.com", role: "pharmacist", name: "فارماسسٹ 4", hash: "1f8def762fc617cf28ea41f8f32557ea035a581a172125a9b9fb828d26778357" },
   { email: "pharmacist5@gmail.com", role: "pharmacist", name: "فارماسسٹ 5", hash: "32907caba7ff219473874f12d9b7283263969ae672b41f28172e2e28aff3f006" },
 ];
+
+/** An account's own name is saved in Urdu with every record and shown in the chosen language. A typed name is never changed. */
+export const personName = (n) => (ACCOUNTS.some((a) => a.name === n) ? n.replace(/^(\D+?)( \d+)?$/, (_, who, no = '') => tr(who) + no) : n);
 
 const SALT = 'dawai-card';
 

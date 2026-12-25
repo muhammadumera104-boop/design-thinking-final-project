@@ -1,7 +1,8 @@
 // Data operations. Views never touch IndexedDB directly.
+import { tr, iso, inUrdu } from './i18n.js';
 import * as db from './db.js';
 import { uid, normName, alikeNames, countableUnit, round2, AppError, TYPE } from './util.js';
-import { careDay, dateStr, hm, tzName, addDays, weekday, SLOT_KEYS, careMinutes, isTime, today, diffDays } from './time.js';
+import { careDay, dateStr, hm, tzName, addDays, weekday, SLOT_KEYS, careMinutes, isTime, today, diffDays, fmtDate } from './time.js';
 import { recorderName } from './state.js';
 import { firstGap } from './medcheck.js';
 
@@ -44,9 +45,16 @@ export function blankPatient(name = '') {
     nextAppointment: '', ramadan: { on: false }, handoverNote: '', handoverBy: '', handoverAt: 0,
   };
 }
-export async function listPatients() { return (await db.getAll('patients')).sort((a, b) => a.createdAt - b.createdAt); }
-export const getPatient = (id) => (id ? db.get('patients', id) : Promise.resolve(undefined));
-export async function savePatient(p) { p.updatedAt = Date.now(); await db.put('patients', p); return p; }
+/** The sample patient's name and note were written by the app: saved in Urdu, shown in the chosen language. */
+export const DEMO_PATIENT = 'نمونہ مریض (DEMO)';
+export const DEMO_NOTE = 'یہ صرف نمونہ ہے۔ نام اور مقدار فرضی ہیں، کسی اصلی دوا کی ہدایت نہیں۔';
+const DEMO_TEXTS = [DEMO_PATIENT, DEMO_NOTE];
+const demoTexts = (p, change) => (p?.isDemo ? { ...p, name: change(p.name), emergency: { ...p.emergency, notes: change(p.emergency?.notes) } } : p);
+const shown = (p) => demoTexts(p, (s) => (DEMO_TEXTS.includes(s) ? tr(s) : s));
+const stored = (p) => demoTexts(p, (s) => DEMO_TEXTS.find((x) => tr(x) === s) ?? s);
+export async function listPatients() { return (await db.getAll('patients')).sort((a, b) => a.createdAt - b.createdAt).map(shown); }
+export const getPatient = async (id) => (id ? shown(await db.get('patients', id)) : undefined);
+export async function savePatient(p) { p.updatedAt = Date.now(); await db.put('patients', stored(p)); return p; }
 
 export async function deletePatient(id) {
   const p = await getPatient(id);
@@ -156,6 +164,13 @@ export async function confirmMed(id) {
   m.confirmedAt = Date.now();
   return saveMed(m);
 }
+/** Notes the app wrote itself are saved in Urdu and shown in the chosen language; what a person typed is never changed. */
+const OWN_NOTES = ['ڈبی کا اندراج ہٹایا', 'گنتی کے بعد درستی'];
+export const rxStopNote = (date) => inUrdu(() => `پرچی ${fmtDate(date)}: بند`);
+export function noteText(note) {
+  const m = /^پرچی (\d+) (\S+) (\d{4}): بند$/.exec(note || '');
+  return m ? tr`پرچی ${`${m[1]} ${tr(m[2])} ${m[3]}`}: بند` : OWN_NOTES.includes(note) ? tr(note) : iso(note || '');
+}
 const applyStop = (m, note) => { m.status = 'stopped'; m.stoppedAt = Date.now(); m.stopDate = careDay(); m.stopNote = note; m.pending = null; };
 export async function stopMed(id, note = '') {
   const m = await getMed(id);
@@ -192,7 +207,8 @@ export function labelOf(m, day = careDay()) {
   return diffDays(m.label.at, day) < 7 ? m.label.kind : '';
 }
 export function medName(m) {
-  return (m.name || '').trim() || `${TYPE[m.type]?.label || 'دوا'} (نام نہیں لکھا)`;
+  const name = (m.name || '').trim();
+  return (m.isDemo ? tr(name) : name) || tr`${TYPE[m.type]?.label || tr('دوا')} (نام نہیں لکھا)`;
 }
 const namesOf = (m) => [m.name, m.pending?.name].filter(Boolean);
 export const hasName = (m, name) => namesOf(m).some((x) => normName(x) === normName(name));
@@ -236,7 +252,7 @@ export function scheduledOn(v, date) {
 }
 export function slotList(v) {
   const s = v.schedule;
-  if (s.mode === 'asneeded') return [{ slot: 'asneeded', dose: s.asneeded, time: '' }];
+  if (s.mode === 'asneeded') return [{ slot: 'asneeded', dose: v.isDemo ? { ...s.asneeded, when: tr(s.asneeded.when || '') } : s.asneeded, time: '' }];
   return SLOT_KEYS.filter((k) => s.slots[k]?.on).map((k) => ({ slot: k, dose: s.slots[k], time: s.slots[k].time || '' }));
 }
 /** Display window in minutes after 03:00. Used only to decide which item is "now". */

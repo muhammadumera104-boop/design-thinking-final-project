@@ -45,6 +45,15 @@ Two phones never update each other. If the son records the morning dose on his p
 - Sentences made of clips say صبح، دوپہر، شام، رات, but not an exact time such as 8:15. Clips cannot say written instructions, unusual amounts, or as-needed medicines with a condition.
 - Punjabi, Pashto, Sindhi, Balochi and Saraiki work only as family recordings.
 
+## Languages
+
+- The screens, prints and pictures exist in Urdu, English and Roman Urdu. **The voice stays Urdu in all three.**
+- Names, notes and instructions that somebody typed stay exactly as they were typed. A card in English can therefore contain Urdu words.
+- The English and Roman Urdu wording was written for this project. No translator, doctor or pharmacist has checked it.
+- Roman Urdu has no fixed spelling. Some readers may expect other spellings.
+- The language belongs to the phone, not to the account. Everybody who uses the phone sees the last choice.
+- The calendar file and pictures that were already saved keep the language in which they were made.
+
 ## Barcode and genuineness
 
 - The scan button appears only if the browser has a barcode detector. Otherwise the numbers are typed.

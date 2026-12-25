@@ -4,7 +4,7 @@ Date: 25 December 2026. App version 1.0.0.
 
 ## How it was tested
 
-The app ran on `localhost` in a real browser (Microsoft Edge, automated, and Chromium by hand) mostly at 360×740. Buttons were pressed and the result was read from the screen and from the stored data. The deployed files were then compared byte by byte with the tested ones: all 63 are identical.
+The app ran on `localhost` in a real browser (Microsoft Edge, automated, and Chromium by hand) mostly at 360×740. Buttons were pressed and the result was read from the screen and from the stored data. The files of the first release were compared byte by byte with the tested ones: all 63 were identical. The language button came later on the same day; its tests are under "Languages".
 
 | Mark | Meaning |
 |---|---|
@@ -22,6 +22,7 @@ The app ran on `localhost` in a real browser (Microsoft Edge, automated, and Chr
 | Show password (eye) | ✅ | Text visible and hidden |
 | Demo account list | ✅ | Fills in the email; the password is typed; the admin is not listed |
 | Back arrow | ✅ | Returns to the page before; an open sheet closes first |
+| Globe (language) | ✅ | Opens اردو، English، Roman Urdu; the same page comes back in the new language |
 | Speaker "یہ صفحہ؟" | 🟡 | Opens the explanation on every page; the voice was a stand-in |
 | کارڈ بنائیں، میرے کارڈ، اور سہولتیں | ✅ | Open the right page from every screen |
 | تازہ کریں (new version) | ✅ | Loads the new version; data and login stay |
@@ -112,6 +113,21 @@ The app ran on `localhost` in a real browser (Microsoft Edge, automated, and Chr
 | Delete a patient, delete all data | ✅ | Only after typing the word shown |
 | Audio studio: record, listen, check, withdraw, delete, export | 🟡 | Simulated microphone; a clip cannot be checked by the person who recorded it |
 | Doctor and pharmacist pages | ✅ | Open; no control changes data |
+
+## Languages
+
+| What | Result | What was seen |
+|---|---|---|
+| Buttons on the login page, at the top, in the settings, under مدد on the patient's screen | ✅ | Real clicks; the page stays, the patient's screen stays locked, nobody is signed out |
+| Half-filled form | ✅ | Typed text is still there after the change. The login form starts empty again; a typed password is not kept anywhere |
+| All pages in English and Roman Urdu | ✅ | 320 px, 360 px and large text: no word left in Urdu by mistake, nothing cut off or outside the screen |
+| Same work in all three languages | ✅ | Seven kinds of medicine, doses, stock, numbers, notes, prescription: the saved data is identical |
+| Backup made in one language, restored in another | ✅ | Everything returns |
+| Offline | ✅ | Server switched off, language chosen for the first time afterwards: 28 pages open |
+| Cards, stickers, charts, wallpaper, prints | 🟡 | Pictures and PDF pages were looked at; no real printer |
+| Voice | 🟡 | The spoken sentences are the same Urdu in all three languages; the voice was a stand-in |
+| Urdu screens | ✅ | Compared page by page with the version before: no unwanted change |
+| Wording checked by a translator, doctor or pharmacist | ❌ | |
 
 ## Beyond buttons
 

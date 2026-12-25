@@ -1,5 +1,6 @@
 // Turns confirmed medicines into card groups (morning → night → as needed). Shared by screen, print and images.
-import { BANDS, ASNEEDED, careDay, fmtDate, WEEKDAYS, fmtClock, bandTime } from './time.js';
+import { tr, iso } from './i18n.js';
+import { BANDS, ASNEEDED, careDay, fmtDate, WEEKDAYS, WEEKDAYS_SHORT, fmtClock, bandTime } from './time.js';
 import { slotList, windowOf, labelOf, endDate, medName, courseOver } from './model.js';
 import { doseText, FOOD, TYPE } from './util.js';
 
@@ -18,19 +19,19 @@ export function cardGroups(meds, { day = careDay(), over = false } = {}) {
 }
 
 /** "صرف: پیر، بدھ" for medicines that are not taken every day. Must appear wherever a dose is shown. */
-export function daysNote(m) {
+export function daysNote(m, short = false) {
   const s = m.schedule;
-  return s?.mode === 'scheduled' && s.freq === 'weekdays' && s.weekdays?.length ? 'صرف: ' + [...s.weekdays].sort().map((d) => WEEKDAYS[d]).join('، ') : '';
+  return s?.mode === 'scheduled' && s.freq === 'weekdays' && s.weekdays?.length ? tr('صرف: ') + [...s.weekdays].sort().map((d) => (short ? WEEKDAYS_SHORT : WEEKDAYS)[d]).join(tr('، ')) : '';
 }
 /** Short schedule notes: which days, until when, starts later. */
-export function scheduleNote(m, day = careDay()) {
+export function scheduleNote(m, day = careDay(), short = false) {
   const s = m.schedule || {};
   const out = [];
-  if (daysNote(m)) out.push(daysNote(m));
-  if (s.start && s.start > day) out.push(`شروع: ${fmtDate(s.start)}`);
+  if (daysNote(m)) out.push(daysNote(m, short));
+  if (s.start && s.start > day) out.push(tr`شروع: ${fmtDate(s.start)}`);
   const end = endDate(s);
-  if (end) out.push(end < day ? `مدت پوری ہو گئی (آخری دن: ${fmtDate(end)})` : `آخری دن: ${fmtDate(end)}`);
-  else if (s.durKind === 'ongoing' || s.ongoing) out.push('جاری (ڈاکٹر کے کہنے تک)');
+  if (end) out.push(end < day ? tr`مدت پوری ہو گئی (آخری دن: ${fmtDate(end)})` : tr`آخری دن: ${fmtDate(end)}`);
+  else if (s.durKind === 'ongoing' || s.ongoing) out.push(tr('جاری (ڈاکٹر کے کہنے تک)'));
   return out.join(' · ');
 }
 
@@ -40,7 +41,7 @@ export function rowLine(row) {
   return parts.filter(Boolean).join(' · ');
 }
 
-const slotTexts = (m) => slotList(m).map((s) => `${s.slot === 'asneeded' ? ASNEEDED.label + (s.dose.when ? ` (${s.dose.when})` : '') : bandTime(BANDS.find((b) => b.key === s.slot).label, s.time)}: ${doseText(s.dose)}`).join('، ');
+const slotTexts = (m) => slotList(m).map((s) => `${s.slot === 'asneeded' ? ASNEEDED.label + (s.dose.when ? ` (${iso(s.dose.when)})` : '') : bandTime(BANDS.find((b) => b.key === s.slot).label, s.time)}: ${doseText(s.dose)}`).join(tr('، '));
 /** One line for lists: "صبح 8:00: 1 گولی، رات: ½ گولی · صرف: پیر، بدھ". */
 export const doseSummary = (m) => [slotTexts(m), daysNote(m)].filter(Boolean).join(' · ');
 
@@ -48,7 +49,7 @@ export const doseSummary = (m) => [slotTexts(m), daysNote(m)].filter(Boolean).jo
 export function medsText(meds, { withNames = true } = {}) {
   const lines = [];
   meds.filter((m) => m.status === 'active' && !courseOver(m)).forEach((m, i) => {
-    const name = withNames ? medName(m) : `${TYPE[m.type]?.label || 'دوا'} ${i + 1}`;
+    const name = withNames ? iso(medName(m)) : `${TYPE[m.type]?.label || tr('دوا')} ${i + 1}`;
     lines.push(`${i + 1}) ${name} — ${TYPE[m.type]?.label || ''}\n   ${slotTexts(m)}\n   ${FOOD[m.food]?.label || ''}${scheduleNote(m) ? ' · ' + scheduleNote(m) : ''}`);
   });
   return lines.join('\n');

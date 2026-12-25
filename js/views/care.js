@@ -1,4 +1,5 @@
 // Reminders, unrecorded doses, the 3-question learning test and Ramadan labels.
+import { tr } from '../i18n.js';
 import { html, raw, FOOD, doseText, medCount, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BANDS, BAND, careDay, addDays, fmtDate, dayTitle, today } from '../time.js';
@@ -28,7 +29,7 @@ export async function reminders() {
   const perm = supported ? Notification.permission : 'unsupported';
   const on1 = !!setting('inAppReminders', false);
   return {
-    title: 'یاد دہانی',
+    title: tr('یاد دہانی'),
     help: 'reminders',
     nav: 'more',
     back: '#/more',
@@ -37,8 +38,8 @@ export async function reminders() {
       <article class="card" data-pm="1,7">
         <h2>${icon('calendar')}<span>بہتر طریقہ: فون کا کیلنڈر الارم</span></h2>
         <p>جن دواؤں کا ٹھیک وقت لکھا ہے، ان کی کیلنڈر فائل بنائیں اور فون کے کیلنڈر میں کھولیں۔ پھر ایپ بند ہو تب بھی فون کا کیلنڈر یاد دلا سکتا ہے۔</p>
-        ${note('یہ بھی ضمانت نہیں: خاموش فون، ختم بیٹری یا کیلنڈر کی سیٹنگ سے الارم رہ سکتا ہے۔ لگانے کے بعد ایک بار آزما کر دیکھ لیں۔', 'warn')}
-        ${note('صرف وہ دوائیں کیلنڈر میں جائیں گی جن کا ٹھیک وقت (جیسے صبح 8:00) لکھا ہے۔ ایپ خود کوئی وقت طے نہیں کرتی۔')}
+        ${note(tr('یہ بھی ضمانت نہیں: خاموش فون، ختم بیٹری یا کیلنڈر کی سیٹنگ سے الارم رہ سکتا ہے۔ لگانے کے بعد ایک بار آزما کر دیکھ لیں۔'), 'warn')}
+        ${note(tr('صرف وہ دوائیں کیلنڈر میں جائیں گی جن کا ٹھیک وقت (جیسے صبح 8:00) لکھا ہے۔ ایپ خود کوئی وقت طے نہیں کرتی۔'))}
         ${rows.length ? html`<ul class="list">${rows.map(({ p, timed }) => html`<li class="list-row">
           <span class="lc-main"><strong>${bdi(p.name)}</strong><span class="lc-sub">${medCount(timed)} جن کا ٹھیک وقت لکھا ہے</span></span>
           ${timed ? html`<button type="button" class="btn btn-primary" data-ics="${p.id}">${icon('download')}<span>کیلنڈر فائل</span></button>` : html`<a class="btn btn-ghost" href="#/card/${p.id}">${icon('edit')}<span>وقت لکھیں</span></a>`}
@@ -47,9 +48,9 @@ export async function reminders() {
       </article>
       <article class="card">
         <h2>${icon('bell')}<span>ایپ کے اندر یاد دہانی</span></h2>
-        ${note('یہ یاد دہانی صرف تب آتی ہے جب ایپ کھلی ہو یا تھوڑی دیر پہلے کھولی گئی ہو۔ کئی فون پس منظر میں ایپ بند کر دیتے ہیں۔ اس پر بھروسہ نہ کریں، کیلنڈر الارم لگائیں۔', 'warn')}
+        ${note(tr('یہ یاد دہانی صرف تب آتی ہے جب ایپ کھلی ہو یا تھوڑی دیر پہلے کھولی گئی ہو۔ کئی فون پس منظر میں ایپ بند کر دیتے ہیں۔ اس پر بھروسہ نہ کریں، کیلنڈر الارم لگائیں۔'), 'warn')}
         ${!supported ? html`<p>اس براؤزر میں نوٹیفکیشن کی سہولت نہیں۔</p>` : html`
-          <p>اجازت: <strong>${{ granted: 'مل گئی', denied: 'نہیں ملی (فون کی سیٹنگ سے بدلیں)', default: 'ابھی نہیں مانگی' }[perm] || perm}</strong></p>
+          <p>اجازت: <strong>${{ granted: tr('مل گئی'), denied: tr('نہیں ملی (فون کی سیٹنگ سے بدلیں)'), default: tr('ابھی نہیں مانگی') }[perm] || perm}</strong></p>
           <label class="switch"><input type="checkbox" data-set="inAppReminders" ${on1 ? raw('checked') : ''} ${perm === 'denied' ? raw('disabled') : ''}><span>ایپ کے اندر یاد دہانی چلائیں</span></label>
           <label class="switch"><input type="checkbox" data-set="reminderNames" ${setting('reminderNames', false) ? raw('checked') : ''}><span>نوٹیفکیشن میں دوا کا نام دکھائیں</span></label>`}
       </article>
@@ -61,19 +62,19 @@ export async function reminders() {
           const p = rows.find((r) => r.p.id === el.dataset.ics);
           const withMedName = root.querySelector('#ics-names').checked;
           const { text, count } = buildICS(p.p, p.meds, { withMedName });
-          if (!count) { toast('کوئی دوا ٹھیک وقت کے ساتھ نہیں ملی۔'); return; }
+          if (!count) { toast(tr('کوئی دوا ٹھیک وقت کے ساتھ نہیں ملی۔')); return; }
           download(new Blob([text], { type: 'text/calendar;charset=utf-8' }), `dawai-card-${today()}.ics`);
-          toast(`${count} الارم والی فائل بن گئی۔ اسے کھول کر کیلنڈر میں شامل کریں۔`, { kind: 'ok', timeout: 8000 });
+          toast(tr`${count} الارم والی فائل بن گئی۔ اسے کھول کر کیلنڈر میں شامل کریں۔`, { kind: 'ok', timeout: 8000 });
         }
         if (el.dataset.set) {
           const key = el.dataset.set;
           if (key === 'inAppReminders' && el.checked && Notification.permission !== 'granted') {
             const res = await Notification.requestPermission();
-            if (res !== 'granted') { el.checked = false; toast('اجازت نہیں ملی۔ کیلنڈر الارم استعمال کریں۔', { kind: 'error' }); rerender(); return; }
+            if (res !== 'granted') { el.checked = false; toast(tr('اجازت نہیں ملی۔ کیلنڈر الارم استعمال کریں۔'), { kind: 'error' }); rerender(); return; }
           }
           await setSetting(key, el.checked);
           startReminders();
-          toast('محفوظ ہو گیا۔', { kind: 'ok' });
+          toast(tr('محفوظ ہو گیا۔'), { kind: 'ok' });
           if (key === 'inAppReminders') rerender();
         }
       });
@@ -92,7 +93,7 @@ export async function missed({ params }) {
   const list = days.slice().reverse().map((d) => ({ date: d.date, items: d.items.filter((i) => i.slot !== 'asneeded' && (i.when === 'late' || i.status === 'missed' || i.status === 'notnow')) })).filter((d) => d.items.length);
   const byKey = new Map(list.flatMap((d) => d.items.map((i) => [`${i.date}|${i.key}`, i])));
   return {
-    title: 'جن کا اندراج نہیں ہوا',
+    title: tr('جن کا اندراج نہیں ہوا'),
     help: 'missed',
     nav: 'more',
     back: edit ? '#/more' : homeOf(),
@@ -170,7 +171,7 @@ export async function learn({ params }) {
   const photos = await photoMap(meds);
   const last = setting(`learn:${patient.id}`, null);
   const quiz = buildQuiz(meds);
-  const base = { title: 'تین سوال', help: 'learn', nav: 'more', back: '#/more' };
+  const base = { title: tr('تین سوال'), help: 'learn', nav: 'more', back: '#/more' };
   if (!quiz.length) {
     return { ...base, html: html`<section class="page"><h1>تین سوال</h1>${noMeds(patient)}</section>` };
   }
@@ -187,13 +188,13 @@ export async function learn({ params }) {
       <div class="row q-head"><h2 id="q-text" tabindex="-1">${QUIZ[q.key]}</h2>
         <button type="button" class="icon-btn" data-act="say" aria-label="سوال سنیں">${icon('speaker')}</button></div>
       ${q.kind === 'which' ? '' : html`<div class="quiz-med">${medPhoto(q.med, photos[q.med.id])}<strong>${bdi(model.medName(q.med))}</strong></div>`}
-      <p class="hint q-hint">${q.kind === 'which' ? 'درست تصویر پر دبائیں۔' : 'درست جواب پر دبائیں۔'}</p>
+      <p class="hint q-hint">${q.kind === 'which' ? tr('درست تصویر پر دبائیں۔') : tr('درست جواب پر دبائیں۔')}</p>
       <div class="quiz-options ${q.kind === 'food' ? 'one' : ''}" role="group" aria-labelledby="q-text">${q.options.map((o) => option(q, o))}</div>
       <div class="quiz-answer" role="status"></div>
     </article>`;
   const result = (wrong) => html`<div class="success" role="status" data-pm="2">${icon(wrong.length ? 'cards' : 'tick-circle', { cls: 'success-ic' })}
       <h2 id="q-text" tabindex="-1">${quiz.length} میں سے ${quiz.length - wrong.length} درست</h2>
-      <p>${wrong.length ? 'نیچے والی دوائیں کارڈ پر دوبارہ ساتھ بیٹھ کر دیکھیں۔' : 'کارڈ سمجھ آ گیا ہے۔'}</p></div>
+      <p>${wrong.length ? tr('نیچے والی دوائیں کارڈ پر دوبارہ ساتھ بیٹھ کر دیکھیں۔') : tr('کارڈ سمجھ آ گیا ہے۔')}</p></div>
     ${wrong.length ? html`<ul class="list">${wrong.map((q) => html`<li><a class="list-row" href="#/med/${q.med.id}">${medPhoto(q.med, photos[q.med.id], 'lc-photo')}<span class="lc-main"><strong>${bdi(model.medName(q.med))}</strong><span class="lc-sub">${told(q)}</span></span>${icon('next')}</a></li>`)}</ul>` : ''}
     <button type="button" class="btn btn-primary btn-lg btn-wide" data-act="again">${icon('refresh')}<span>دوبارہ کریں</span></button>
     <a class="btn btn-secondary btn-wide" href="#/card/${patient.id}">${icon('cards')}<span>کارڈ دیکھیں</span></a>`;
@@ -232,8 +233,8 @@ export async function learn({ params }) {
         if (el.dataset.act === 'replay') { play(q); return; }
         if (el.dataset.act === 'say') {
           stopAll();
-          const r = await speakText(QUIZ[q.key], `quiz-${q.key}`);
-          if (r === 'none') toast('اس فون میں اردو آواز نہیں۔ سوال پڑھ کر سنائیں۔');
+          const r = await speakText(`quiz-${q.key}`);
+          if (r === 'none') toast(tr('اس فون میں اردو آواز نہیں۔ سوال پڑھ کر سنائیں۔'));
           return;
         }
         if (answered) return;
@@ -246,7 +247,7 @@ export async function learn({ params }) {
           // Only the right picture (and the one that was tapped) stay, so the answer and the next button fit on the screen.
           if (!right && b !== el) { b.hidden = true; continue; }
           b.classList.add(right ? 'is-right' : 'is-wrong');
-          b.insertAdjacentHTML('beforeend', String(html`<span class="qo-mark">${icon(right ? 'tick' : 'close')}<span>${right ? 'یہ ہے' : 'یہ نہیں'}</span></span>`));
+          b.insertAdjacentHTML('beforeend', String(html`<span class="qo-mark">${icon(right ? 'tick' : 'close')}<span>${right ? tr('یہ ہے') : tr('یہ نہیں')}</span></span>`));
         }
         box.querySelector('.quiz-options').classList.toggle('one', ok || q.kind === 'food');
         box.querySelector('.q-hint').hidden = true;
@@ -254,9 +255,9 @@ export async function learn({ params }) {
         ans.innerHTML = String(html`<p class="q-result ${ok ? 'ok' : 'bad'}">${icon(ok ? 'tick-circle' : 'warning')}<span>${ok ? QUIZ.right : html`کارڈ کے مطابق: ${bdi(model.medName(q.med))}<br>${told(q)}`}</span></p>
           ${ok ? '' : html`<button type="button" class="btn btn-secondary" data-act="replay">${icon('speaker')}<span>ہدایت دوبارہ سنیں</span></button>
             <p class="hint" data-voice hidden>اس فون میں اردو آواز نہیں، اور اس دوا کی ریکارڈنگ بھی نہیں۔ ہدایت پڑھ کر سنائیں یا <a class="link" href="#/create/6?med=${q.med.id}&to=6">اپنی آواز میں ریکارڈ کریں</a>۔</p>`}
-          <button type="button" class="btn btn-primary btn-lg btn-wide" data-act="next">${icon('next')}<span>${n + 1 < quiz.length ? 'اگلا سوال' : 'نتیجہ دیکھیں'}</span></button>`);
+          <button type="button" class="btn btn-primary btn-lg btn-wide" data-act="next">${icon('next')}<span>${n + 1 < quiz.length ? tr('اگلا سوال') : tr('نتیجہ دیکھیں')}</span></button>`);
         box.querySelector('.quiz-q').scrollIntoView({ block: 'start', behavior: 'smooth' });
-        if (ok) speakText(QUIZ.right, 'quiz-right');
+        if (ok) speakText('quiz-right');
         else play(q);
       });
       return () => { off(); stopAll(); };
@@ -271,7 +272,7 @@ export async function ramadan({ params }) {
   const meds = (await model.currentMeds(patient.id)).filter((m) => m.schedule.mode === 'scheduled');
   const on1 = !!patient.ramadan?.on;
   return {
-    title: 'رمضان',
+    title: tr('رمضان'),
     help: 'ramadan',
     nav: 'more',
     back: '#/more',
@@ -292,13 +293,13 @@ export async function ramadan({ params }) {
             </select></div>`)}
         </article>`)}
         <button type="submit" class="btn btn-primary btn-lg btn-wide">${icon('tick')}<span>لیبل محفوظ کریں</span></button>
-      </form>` : noMeds(patient, 'اس کارڈ پر ابھی ایسی کوئی دوا نہیں جس کا وقت مقرر ہو۔')}
+      </form>` : noMeds(patient, tr('اس کارڈ پر ابھی ایسی کوئی دوا نہیں جس کا وقت مقرر ہو۔'))}
     </section>`,
     mount(root) {
       root.querySelector('#ram-on').addEventListener('change', async (e) => {
         patient.ramadan = { ...(patient.ramadan || {}), on: e.target.checked };
         await model.savePatient(patient);
-        toast(e.target.checked ? 'کارڈ پر رمضان کے لیبل نظر آئیں گے۔ اوقات نہیں بدلے۔' : 'رمضان کے لیبل چھپا دیے گئے۔', { kind: 'ok' });
+        toast(e.target.checked ? tr('کارڈ پر رمضان کے لیبل نظر آئیں گے۔ اوقات نہیں بدلے۔') : tr('رمضان کے لیبل چھپا دیے گئے۔'), { kind: 'ok' });
       });
       const form = root.querySelector('#ram');
       const keep = form && keepForm(form, `ram:${patient.id}`);
@@ -310,7 +311,7 @@ export async function ramadan({ params }) {
           if (JSON.stringify(next) !== JSON.stringify(m.ramadanMeal || {})) { m.ramadanMeal = next; await model.saveMed(m); }
         }
         await keep.clear();
-        toast('لیبل محفوظ ہو گئے۔ دوا کے اوقات نہیں بدلے۔', { kind: 'ok' });
+        toast(tr('لیبل محفوظ ہو گئے۔ دوا کے اوقات نہیں بدلے۔'), { kind: 'ok' });
         rerender();
       });
       return () => keep?.stop();

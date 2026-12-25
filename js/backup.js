@@ -1,5 +1,6 @@
 // Encrypted backup: PBKDF2-SHA-256 → AES-GCM-256, optional gzip, versioned JSON envelope.
 // Export is verified by decrypting the result again; restore runs in one transaction and is counted afterwards.
+import { tr } from './i18n.js';
 import * as db from './db.js';
 import { AppError, bytesToB64, b64ToBytes } from './util.js';
 import { forgetBlobUrls } from './model.js';
@@ -120,6 +121,6 @@ export async function restoreBackup(data) {
 }
 
 export const STORE_LABELS = {
-  settings: 'سیٹنگ', patients: 'مریض', medicines: 'دوائیں', doses: 'خوراک کے اندراج', stock: 'اسٹاک کے اندراج',
-  prescriptions: 'پرچیاں', readings: 'نمبر', symptoms: 'نوٹ', blobs: 'تصویریں اور آوازیں', drafts: 'ادھورے کام', teamAudio: 'ٹیم کی آوازیں',
+  get settings() { return tr('سیٹنگ'); }, get patients() { return tr('مریض', 'count'); }, get medicines() { return tr('دوائیں'); }, get doses() { return tr('خوراک کے اندراج'); }, get stock() { return tr('اسٹاک کے اندراج'); },
+  get prescriptions() { return tr('پرچیاں'); }, get readings() { return tr('نمبر', 'count'); }, get symptoms() { return tr('نوٹ', 'count'); }, get blobs() { return tr('تصویریں اور آوازیں'); }, get drafts() { return tr('ادھورے کام'); }, get teamAudio() { return tr('ٹیم کی آوازیں'); },
 };

@@ -1,5 +1,6 @@
 // Card creation wizard: patient → medicine → dose → food → duration → voice → review.
 // Every value is typed or chosen by the helper. Nothing is prefilled or suggested except today's date.
+import { tr, iso } from '../i18n.js';
 import { html, raw, TYPES, DOSE_UNITS, parseAmount, validAmount, doseWords, unitWord, FOOD, PURPOSES, STORAGE, LANGS, normName, debounce, countableUnit, amountInput, howMany, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BANDS, BAND, ASNEEDED, today, isTime, dayPart, WEEKDAYS } from '../time.js';
@@ -15,8 +16,8 @@ import { stepProblem, firstGap } from '../medcheck.js';
 
 const KEY = 'wizard';
 const STEPS = ['1', '2', '3', '4', '5', '6', 'review'];
-const LABELS = ['مریض', 'دوا', 'مقدار', 'کھانا', 'مدت', 'آواز'];
-const PHOTO_SLOTS = [['box', 'ڈبی'], ['blister', 'پتا یا بوتل'], ['pill', 'دوا خود']];
+const LABELS = [tr('مریض'), tr('دوا'), tr('مقدار'), tr('کھانا'), tr('مدت'), tr('آواز')];
+const PHOTO_SLOTS = [['box', tr('ڈبی')], ['blister', tr('پتا یا بوتل')], ['pill', tr('دوا خود')]];
 
 function blankValues(pid) {
   const m = model.blankMedicine(pid);
@@ -32,9 +33,9 @@ function stepper(step, who) {
   return html`<ol class="stepper" aria-label="کارڈ بنانے کے قدم" data-pm="1">
     ${LABELS.map((l, i) => html`<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'current' : ''}" ${i + 1 === n ? html`aria-current="step"` : ''}><span class="dot">${i + 1 < n ? icon('tick') : i + 1}</span><span class="lbl">${l}</span></li>`)}
   </ol>
-  <div class="wiz-who">${who}<p class="step-count">${n <= 6 ? `6 میں سے قدم ${n}` : 'خلاصہ'}</p></div>`;
+  <div class="wiz-who">${who}<p class="step-count">${n <= 6 ? tr`6 میں سے قدم ${n}` : tr('خلاصہ')}</p></div>`;
 }
-function frame(step, title, body, { back, next = 'آگے', nextIcon = 'next', extra = '', who = '' }) {
+function frame(step, title, body, { back, next = tr('آگے'), nextIcon = 'next', extra = '', who = '' }) {
   return html`<section class="page wizard">
     ${stepper(step, who)}
     <h1>${title}</h1>
@@ -61,8 +62,8 @@ function step1(s, patients, current, face) {
       <button type="button" class="btn btn-ghost" data-act="fresh">${icon('refresh')}<span>نیا شروع کریں</span></button></div>` : '';
   return html`${resume}
     ${patients.length ? html`<fieldset class="choice-list"><legend class="field-label">پہلے سے موجود مریض</legend>
-      ${patients.map((p) => choice('patient', p.id, p.name + (p.relation && !p.isDemo ? ` (${p.relation})` : ''), 'user', sel === p.id))}
-      ${choice('patient', 'new', 'نیا مریض', 'plus', sel === 'new')}
+      ${patients.map((p) => choice('patient', p.id, iso(p.name) + (p.relation && !p.isDemo ? ` (${iso(p.relation)})` : ''), 'user', sel === p.id))}
+      ${choice('patient', 'new', tr('نیا مریض'), 'plus', sel === 'new')}
     </fieldset>` : html`<input type="hidden" name="patient" value="new">`}
     <div class="stack" data-new-patient ${patients.length > 0 && sel !== 'new' ? raw('hidden') : ''}>
       <label class="field"><span class="field-label">مریض کا نام <span class="req">(ضروری)</span></span>
@@ -70,7 +71,7 @@ function step1(s, patients, current, face) {
       <label class="field"><span class="field-label">رشتہ (اختیاری)</span>
         <input name="prel" dir="auto" maxlength="30" value="${s.newPatient?.relation || ''}"><span class="hint">جیسے امی، ابو، دادی</span></label>
       <div class="row wrap">${face ? html`<img class="avatar" src="${face}" alt="مریض کی تصویر">` : ''}
-        <button type="button" class="btn btn-secondary" data-act="face">${icon('camera')}<span>${face ? 'تصویر بدلیں' : 'مریض کی تصویر (اختیاری)'}</span></button>
+        <button type="button" class="btn btn-secondary" data-act="face">${icon('camera')}<span>${face ? tr('تصویر بدلیں') : tr('مریض کی تصویر (اختیاری)')}</span></button>
         ${face ? html`<button type="button" class="btn btn-ghost danger" data-act="noface">${icon('trash')}<span>تصویر ہٹائیں</span></button>` : ''}</div>
     </div>`;
 }
@@ -84,7 +85,7 @@ async function photoTiles(values) {
       ${url ? html`<img src="${url}" alt="${label} کی تصویر">` : html`<span class="ph-empty">${icon('camera')}</span>`}
       <span class="ph-label">${label}</span>
       <div class="ph-actions">
-        <button type="button" class="btn btn-secondary btn-sm" data-photo="${k}" data-src="camera">${icon('camera')}<span>${url ? 'نئی تصویر' : 'تصویر لیں'}</span></button>
+        <button type="button" class="btn btn-secondary btn-sm" data-photo="${k}" data-src="camera">${icon('camera')}<span>${url ? tr('نئی تصویر') : tr('تصویر لیں')}</span></button>
         <button type="button" class="btn btn-ghost btn-sm" data-photo="${k}" data-src="gallery">${icon('photo')}<span>گیلری</span></button>
         ${url ? html`<button type="button" class="btn btn-ghost btn-sm danger" data-photo-del="${k}">${icon('trash')}<span>ہٹائیں</span></button>` : ''}
       </div>
@@ -121,17 +122,17 @@ function amountField(key, slot, unit, rawText, when = '') {
 function previewText(rawv, unit) {
   const n = parseAmount(rawv);
   if (n === null) return '';
-  if (!validAmount(n)) return 'یہ مقدار سمجھ نہیں آئی۔ جیسے 1 یا ½ یا 1½ لکھیں۔';
-  return `یعنی: ${doseWords({ amount: n, unit })}`;
+  if (!validAmount(n)) return tr('یہ مقدار سمجھ نہیں آئی۔ جیسے 1 یا ½ یا 1½ لکھیں۔');
+  return tr`یعنی: ${doseWords({ amount: n, unit })}`;
 }
 function step3(s) {
   const v = s.values;
   const unit = DOSE_UNITS[v.type]?.[0] || 'tablet';
   const sch = v.schedule;
-  return html`${safety('ڈاکٹر کی پرچی دیکھ کر خود لکھیں۔ ' + SAFETY.noGuess)}
+  return html`${safety(tr('ڈاکٹر کی پرچی دیکھ کر خود لکھیں۔ ') + SAFETY.noGuess)}
     <fieldset class="choice-list"><legend class="field-label">دوا کیسے لینی ہے؟ <span class="req">(ضروری)</span></legend>
-      ${choice('mode', 'scheduled', 'روزانہ مقررہ وقت پر', 'clock', sch.mode === 'scheduled')}
-      ${choice('mode', 'asneeded', 'صرف ضرورت کے وقت', 'asneeded', sch.mode === 'asneeded')}
+      ${choice('mode', 'scheduled', tr('روزانہ مقررہ وقت پر'), 'clock', sch.mode === 'scheduled')}
+      ${choice('mode', 'asneeded', tr('صرف ضرورت کے وقت'), 'asneeded', sch.mode === 'asneeded')}
     </fieldset>
     <div class="stack" data-show-when="mode=scheduled" ${sch.mode === 'scheduled' ? '' : raw('hidden')}>
       <p class="field-label">کس وقت؟ (ایک یا زیادہ چنیں)</p>
@@ -157,31 +158,31 @@ function step4(s) {
   return html`<fieldset class="choice-list food" data-pm="3,4"><legend class="field-label">پرچی کے مطابق چنیں <span class="req">(ضروری)</span></legend>
     ${['before', 'after', 'none'].map((k) => choice('food', k, FOOD[k].label, FOOD[k].icon, s.values.food === k))}
   </fieldset>
-  ${note('اگر پرچی پر کچھ نہیں لکھا تو ڈاکٹر یا فارماسسٹ سے پوچھیں۔')}`;
+  ${note(tr('اگر پرچی پر کچھ نہیں لکھا تو ڈاکٹر یا فارماسسٹ سے پوچھیں۔'))}`;
 }
 function step5(s) {
   const sch = s.values.schedule;
   const scheduled = sch.mode === 'scheduled';
   return html`<label class="field"><span class="field-label">کب سے شروع؟</span><input type="date" name="start" value="${sch.start || today()}"></label>
     <fieldset class="choice-list"><legend class="field-label">کب تک؟ <span class="req">(ضروری)</span></legend>
-      ${choice('durKind', 'days', 'کتنے دن', 'calendar', sch.durKind === 'days')}
+      ${choice('durKind', 'days', tr('کتنے دن'), 'calendar', sch.durKind === 'days')}
       <div class="sub-field" data-show-when="durKind=days" ${sch.durKind === 'days' ? '' : raw('hidden')}>
         <label class="field"><span class="field-label">دنوں کی تعداد</span><input name="days" inputmode="numeric" dir="ltr" maxlength="4" value="${sch.days || ''}"></label></div>
-      ${choice('durKind', 'end', 'آخری تاریخ', 'calendar', sch.durKind === 'end')}
+      ${choice('durKind', 'end', tr('آخری تاریخ'), 'calendar', sch.durKind === 'end')}
       <div class="sub-field" data-show-when="durKind=end" ${sch.durKind === 'end' ? '' : raw('hidden')}>
         <label class="field"><span class="field-label">آخری دن</span><input type="date" name="end" value="${sch.end || ''}"></label></div>
-      ${choice('durKind', 'ongoing', 'جاری — جب تک ڈاکٹر کہیں', 'refresh', sch.durKind === 'ongoing')}
+      ${choice('durKind', 'ongoing', tr('جاری — جب تک ڈاکٹر کہیں'), 'refresh', sch.durKind === 'ongoing')}
     </fieldset>
     ${scheduled ? html`<fieldset class="choice-list"><legend class="field-label">کن دنوں میں؟ <span class="req">(ضروری)</span></legend>
-      ${choice('freq', 'daily', 'روزانہ', 'calendar', sch.freq === 'daily')}
-      ${choice('freq', 'weekdays', 'صرف خاص دنوں میں', 'calendar', sch.freq === 'weekdays')}
+      ${choice('freq', 'daily', tr('روزانہ'), 'calendar', sch.freq === 'daily')}
+      ${choice('freq', 'weekdays', tr('صرف خاص دنوں میں'), 'calendar', sch.freq === 'weekdays')}
       <div class="sub-field row wrap" data-show-when="freq=weekdays" ${sch.freq === 'weekdays' ? '' : raw('hidden')} role="group" aria-label="دن چنیں">
         ${WEEKDAYS.map((d, i) => html`<label class="chip-check"><input type="checkbox" name="wd" value="${i}" ${sch.weekdays?.includes(i) ? raw('checked') : ''}><span>${d}</span></label>`)}
       </div>
     </fieldset>
     <details class="card" ${BANDS.some((b) => sch.slots[b.key].on && sch.slots[b.key].time) ? raw('open') : ''}>
       <summary>${icon('clock')}<span>ٹھیک وقت (اختیاری)</span></summary>
-      ${note('صرف اسی صورت میں لکھیں جب ڈاکٹر نے ٹھیک وقت بتایا ہو۔ ایپ خود کوئی وقت طے نہیں کرتی۔')}
+      ${note(tr('صرف اسی صورت میں لکھیں جب ڈاکٹر نے ٹھیک وقت بتایا ہو۔ ایپ خود کوئی وقت طے نہیں کرتی۔'))}
       ${BANDS.filter((b) => sch.slots[b.key].on).map((b) => html`<label class="field"><span class="field-label">${icon(b.icon)} ${b.label}</span>
         <input type="time" name="time-${b.key}" value="${sch.slots[b.key].time || ''}" data-band="${b.label}"><span class="hint warn-text" data-time-warn="${b.key}" hidden></span></label>`)}
     </details>` : ''}`;
@@ -191,8 +192,8 @@ async function step6(s, hasUrdu) {
   return html`<p class="lead">اپنی آواز میں بتائیں کہ یہ کون سی دوا ہے، کب اور کتنی لینی ہے۔ مریض سنیں دبا کر یہی آواز سنے گا۔ یہ قدم اختیاری ہے۔</p>
     <label class="field"><span class="field-label">ریکارڈنگ کی زبان</span>
       <select name="lang">${Object.entries(LANGS).map(([k, l]) => html`<option value="${k}" ${(a?.lang || s.lang || 'ur') === k ? raw('selected') : ''}>${l}</option>`)}</select></label>
-    ${recorderSupported() ? html`<div id="rec-box" data-pm="2,7"></div>` : note('یہ براؤزر آواز ریکارڈ نہیں کر سکتا۔ کروم یا سفاری کا نیا ورژن استعمال کریں۔', 'warn')}
-    ${hasUrdu ? note('اس فون میں اردو آواز موجود ہے۔ ریکارڈنگ نہ ہو تو فون کی اردو آواز دوا کی ہدایت پڑھ دے گی۔') : note('اس فون میں اردو آواز موجود نہیں۔ اس لیے مریض کے لیے آپ کی ریکارڈنگ بہت ضروری ہے۔', 'warn')}`;
+    ${recorderSupported() ? html`<div id="rec-box" data-pm="2,7"></div>` : note(tr('یہ براؤزر آواز ریکارڈ نہیں کر سکتا۔ کروم یا سفاری کا نیا ورژن استعمال کریں۔'), 'warn')}
+    ${hasUrdu ? note(tr('اس فون میں اردو آواز موجود ہے۔ ریکارڈنگ نہ ہو تو فون کی اردو آواز دوا کی ہدایت پڑھ دے گی۔')) : note(tr('اس فون میں اردو آواز موجود نہیں۔ اس لیے مریض کے لیے آپ کی ریکارڈنگ بہت ضروری ہے۔'), 'warn')}`;
 }
 async function review(s, patient) {
   const v = s.values;
@@ -211,31 +212,31 @@ async function review(s, patient) {
       <a class="chip" href="#/create/3">${icon('edit')}<span>مقدار</span></a>
       <a class="chip" href="#/create/4">${icon('edit')}<span>کھانا</span></a>
       <a class="chip" href="#/create/5">${icon('edit')}<span>مدت</span></a>
-      <a class="chip" href="#/create/6">${icon('edit')}<span>آواز ${v.audio ? '(موجود)' : ''}</span></a>
+      <a class="chip" href="#/create/6">${icon('edit')}<span>آواز ${v.audio ? tr('(موجود)') : ''}</span></a>
     </div>
-    ${isEdit ? note('یہ تبدیلی تصدیق کے بعد ہی کارڈ پر آئے گی۔ تب تک پرانی ہدایت چلتی رہے گی۔', 'warn') : ''}
-    ${model.courseOver(v) ? note('لکھا ہوا آخری دن گزر چکا ہے، اس لیے یہ دوا کارڈ پر نہیں آئے گی۔ تاریخ پرچی سے دوبارہ ملا لیں۔', 'warn') : ''}
+    ${isEdit ? note(tr('یہ تبدیلی تصدیق کے بعد ہی کارڈ پر آئے گی۔ تب تک پرانی ہدایت چلتی رہے گی۔'), 'warn') : ''}
+    ${model.courseOver(v) ? note(tr('لکھا ہوا آخری دن گزر چکا ہے، اس لیے یہ دوا کارڈ پر نہیں آئے گی۔ تاریخ پرچی سے دوبارہ ملا لیں۔'), 'warn') : ''}
     <details class="card more-details" ${s.more ? raw('open') : ''}>
       <summary>${icon('note')}<span>اور تفصیل (اختیاری)</span></summary>
       <div class="stack">
         <div class="field"><span class="field-label">پرچی کی تصویر (صرف ریکارڈ کے لیے)</span>
           ${rxUrl ? html`<img class="rx-photo" src="${rxUrl}" alt="پرچی کی تصویر">` : ''}
-          <div class="row wrap"><button type="button" class="btn btn-secondary" data-act="rxphoto">${icon('camera')}<span>${rxUrl ? 'پرچی کی تصویر بدلیں' : 'پرچی کی تصویر لیں'}</span></button>
+          <div class="row wrap"><button type="button" class="btn btn-secondary" data-act="rxphoto">${icon('camera')}<span>${rxUrl ? tr('پرچی کی تصویر بدلیں') : tr('پرچی کی تصویر لیں')}</span></button>
             ${rxUrl ? html`<button type="button" class="btn btn-ghost danger" data-act="norxphoto">${icon('trash')}<span>تصویر ہٹائیں</span></button>` : ''}</div>
           <span class="hint">${SAFETY.photoNotRead}</span></div>
         <label class="field"><span class="field-label">دوا کس لیے ہے؟ (ڈاکٹر نے جو بتایا)</span>
-          <select name="purpose"><option value="">— نہیں معلوم —</option>${PURPOSES.map((p) => html`<option value="${p}" ${d.purpose === p ? raw('selected') : ''}>${p}</option>`)}</select></label>
+          <select name="purpose"><option value="">— نہیں معلوم —</option>${PURPOSES.map((p) => html`<option value="${p}" ${d.purpose === p ? raw('selected') : ''}>${tr(p)}</option>`)}</select></label>
         <label class="field" data-show-when="purpose=دیگر" ${d.purpose === 'دیگر' ? '' : raw('hidden')}><span class="field-label">کس لیے؟</span><input name="purposeOther" dir="auto" maxlength="80" value="${d.purposeOther || ''}"></label>
         <label class="field"><span class="field-label">ڈاکٹر کا نام</span><input name="doctorName" dir="auto" maxlength="60" value="${d.doctorName || ''}"></label>
         <label class="field"><span class="field-label">پرچی کی تاریخ</span><input type="date" name="prescriptionDate" value="${d.prescriptionDate || ''}"></label>
         <label class="field"><span class="field-label">کیسے رکھیں؟</span>
-          <select name="storage"><option value="">—</option>${STORAGE.map((p) => html`<option value="${p}" ${d.storage === p ? raw('selected') : ''}>${p}</option>`)}</select></label>
+          <select name="storage"><option value="">—</option>${STORAGE.map((p) => html`<option value="${p}" ${d.storage === p ? raw('selected') : ''}>${tr(p)}</option>`)}</select></label>
         <label class="field" data-show-when="storage=دیگر" ${d.storage === 'دیگر' ? '' : raw('hidden')}><span class="field-label">کیسے؟</span><input name="storageOther" dir="auto" maxlength="80" value="${d.storageOther || ''}"></label>
         <label class="field"><span class="field-label">اور ہدایت (پرچی کے مطابق)</span><textarea name="instructions" rows="2" dir="auto" maxlength="300">${d.instructions || ''}</textarea></label>
         <label class="field"><span class="field-label">احتیاط (ڈاکٹر یا فارماسسٹ نے جو بتائی)</span><textarea name="warnings" rows="2" dir="auto" maxlength="300">${d.warnings || ''}</textarea></label>
         ${!isEdit ? html`<fieldset class="stack sub-card"><legend class="field-label">${icon('box')} ڈبی کی معلومات (اسٹاک کے لیے)</legend>
           <label class="field"><span class="field-label">ڈبی میں ${howMany(model.PKG_UNIT[v.type])}؟</span><input name="pkgQty" inputmode="decimal" dir="ltr" maxlength="6" value="${pkg.qty || ''}"></label>
-          ${monthField({ name: 'pkgExpiry', label: 'میعاد ختم ہونے کا مہینہ', value: pkg.expiry || '' })}
+          ${monthField({ name: 'pkgExpiry', label: tr('میعاد ختم ہونے کا مہینہ'), value: pkg.expiry || '' })}
           <label class="field"><span class="field-label">بیچ نمبر</span><input name="pkgBatch" dir="ltr" maxlength="30" value="${pkg.batch || ''}"></label>
         </fieldset>` : ''}
       </div>
@@ -269,7 +270,7 @@ function collect(step, form, s) {
         sl.amount = null; sl.text = ''; sl.unit = u;
       }
       s.raw = {};
-      if (cleared) toast('دوا کی قسم بدلنے سے پرانی مقدار ہٹا دی گئی۔ اگلے قدم میں دوبارہ لکھیں۔', { kind: 'info', timeout: 6000 });
+      if (cleared) toast(tr('دوا کی قسم بدلنے سے پرانی مقدار ہٹا دی گئی۔ اگلے قدم میں دوبارہ لکھیں۔'), { kind: 'info', timeout: 6000 });
       v.type = t;
     }
   }
@@ -395,7 +396,7 @@ export default async function wizard({ params, query }) {
   }
 
   const prev = { 1: '#/home', 2: '#/create/1', 3: '#/create/2', 4: '#/create/3', 5: '#/create/4', 6: '#/create/5', review: '#/create/6' }[step];
-  const title = { 1: 'مریض کون ہے؟', 2: 'کون سی دوا؟', 3: 'کب اور کتنی؟', 4: 'کھانے سے پہلے یا بعد؟', 5: 'کب سے، کب تک؟', 6: 'آواز میں ہدایت', review: 'اس دوا کا خلاصہ' }[step];
+  const title = { 1: tr('مریض کون ہے؟'), 2: tr('کون سی دوا؟'), 3: tr('کب اور کتنی؟'), 4: tr('کھانے سے پہلے یا بعد؟'), 5: tr('کب سے، کب تک؟'), 6: tr('آواز میں ہدایت'), review: tr('اس دوا کا خلاصہ') }[step];
   const hasUrdu = step === '6' ? !!(await urduVoice()) : false;
   let body;
   if (step === '1') body = step1(s, patients, patient, s.newPatient?.photoId ? await model.blobUrl(s.newPatient.photoId) : '');
@@ -408,15 +409,15 @@ export default async function wizard({ params, query }) {
 
   const who = +step >= 3 ? html`<p class="wiz-med">${medPhoto(s.values, await photoUrlOf(s.values), 'lc-photo')}<strong>${bdi(model.medName(s.values))}</strong></p>` : '';
   if (s.resumed && step !== '1') body = html`<div class="note kept" role="status">${icon('undo')}<span>آپ کا پہلے لکھا ہوا واپس آ گیا ہے۔ یہ ابھی محفوظ نہیں ہوا۔</span>
-    <button type="button" class="btn btn-ghost btn-sm" data-act="restart">${icon('close')}<span>${s.medId ? 'پہلے جیسا کر دیں' : 'خالی کریں'}</span></button></div>${body}`;
+    <button type="button" class="btn btn-ghost btn-sm" data-act="restart">${icon('close')}<span>${s.medId ? tr('پہلے جیسا کر دیں') : tr('خالی کریں')}</span></button></div>${body}`;
   const extra = step === 'review' ? html`<button type="button" class="btn btn-secondary" data-act="another">${icon('plus')}<span>ایک اور دوا</span></button>` : '';
   const help = step === 'review' ? 'createReview' : `create${step}`;
   return {
-    title: step === 'review' ? 'خلاصہ' : `کارڈ بنائیں — ${LABELS[+step - 1]}`,
+    title: step === 'review' ? tr('خلاصہ') : tr`کارڈ بنائیں — ${LABELS[+step - 1]}`,
     help,
     nav: 'create',
     back: prev,
-    html: frame(step, title, body, { back: prev, next: step === 'review' ? 'چیک کریں' : step === '6' ? (s.values.audio ? 'آگے' : 'چھوڑیں') : 'آگے', nextIcon: step === 'review' ? 'tick' : 'next', extra, who }),
+    html: frame(step, title, body, { back: prev, next: step === 'review' ? tr('چیک کریں') : step === '6' ? (s.values.audio ? tr('آگے') : tr('چھوڑیں')) : tr('آگے'), nextIcon: step === 'review' ? 'tick' : 'next', extra, who }),
     mount(root) {
       const form = root.querySelector('#wz');
       const err = root.querySelector('#wz-err');
@@ -456,7 +457,7 @@ export default async function wizard({ params, query }) {
         const key = inp.name.slice(5);
         const w = form.querySelector(`[data-time-warn="${key}"]`);
         if (!w) return;
-        if (isTime(inp.value) && dayPart(inp.value) !== BAND[key].label) { w.textContent = `یہ وقت ${dayPart(inp.value)} کا ہے، جبکہ خانہ ${BAND[key].label} کا ہے۔ پرچی سے دوبارہ ملا لیں۔`; w.hidden = false; }
+        if (isTime(inp.value) && dayPart(inp.value) !== BAND[key].label) { w.textContent = tr`یہ وقت ${dayPart(inp.value)} کا ہے، جبکہ خانہ ${BAND[key].label} کا ہے۔ پرچی سے دوبارہ ملا لیں۔`; w.hidden = false; }
         else w.hidden = true;
       };
       form.querySelectorAll('input[type="time"]').forEach(timeWarn);
@@ -488,7 +489,7 @@ export default async function wizard({ params, query }) {
           s.newPatient.photoId = id;
           await model.saveDraft(KEY, s);
           rerender();
-        } catch (er) { toast(er.code ? errorText(er) : 'تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔', { kind: 'error' }); }
+        } catch (er) { toast(er.code ? errorText(er) : tr('تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔'), { kind: 'error' }); }
       }));
       root.querySelector('.more-details')?.addEventListener('toggle', (e) => { s.more = e.target.open; });
       offs.push(on(root, 'click', '[data-act="rxphoto"], [data-act="norxphoto"]', async (e, b) => {
@@ -503,7 +504,7 @@ export default async function wizard({ params, query }) {
           s.more = true;
           await persist(s);
           rerender();
-        } catch (er) { toast(er.code ? errorText(er) : 'تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔', { kind: 'error' }); }
+        } catch (er) { toast(er.code ? errorText(er) : tr('تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔'), { kind: 'error' }); }
       }));
       offs.push(on(root, 'click', '[data-act="restart"]', async () => {
         autosave.cancel();
@@ -523,7 +524,7 @@ export default async function wizard({ params, query }) {
           s.values.photos[slot] = id;
           await persist(s);
           rerender();
-        } catch (er) { toast(er.code ? errorText(er) : 'تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔', { kind: 'error' }); }
+        } catch (er) { toast(er.code ? errorText(er) : tr('تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔'), { kind: 'error' }); }
       }));
       offs.push(on(root, 'click', '[data-photo-del]', async (e, b) => {
         autosave.cancel();
@@ -540,17 +541,17 @@ export default async function wizard({ params, query }) {
           const existing = s.values.audio?.blobId ? await model.blobUrl(s.values.audio.blobId) : '';
           stopRec = mountRecorder(box, {
             existingUrl: existing,
-            label: 'دوا کی ہدایت ریکارڈ کریں',
+            label: tr('دوا کی ہدایت ریکارڈ کریں'),
             onChange: (blob) => { savingAudio = (async () => {
               try {
                 if (blob) {
                   const id = await model.saveBlob(blob, 'audio');
                   s.values.audio = { blobId: id, lang: val(form, 'lang') || 'ur', mime: blob.type };
-                  toast('آواز محفوظ ہو گئی۔', { kind: 'ok' });
+                  toast(tr('آواز محفوظ ہو گئی۔'), { kind: 'ok' });
                 } else s.values.audio = null;
                 await persist(s);
                 const nb = form.querySelector('[type=submit] span');
-                if (nb) nb.textContent = s.values.audio ? 'آگے' : 'چھوڑیں';
+                if (nb) nb.textContent = s.values.audio ? tr('آگے') : tr('چھوڑیں');
               } catch (er) { toast(errorText(er), { kind: 'error' }); }
             })(); },
           });
@@ -560,7 +561,7 @@ export default async function wizard({ params, query }) {
       /** Optional pack details may stay empty, but what was typed must be readable. */
       const packProblem = () => {
         const q = val(form, 'pkgQty').trim();
-        if (q && !validAmount(parseAmount(q))) { showErr('pkgQty', 'پیکٹ کی مقدار سمجھ نہیں آئی۔ جیسے 30 لکھیں، یا خالی چھوڑیں۔'); return true; }
+        if (q && !validAmount(parseAmount(q))) { showErr('pkgQty', tr('پیکٹ کی مقدار سمجھ نہیں آئی۔ جیسے 30 لکھیں، یا خالی چھوڑیں۔')); return true; }
         const mp = monthProblem(form);
         if (mp) { showErr('pkgExpiry', mp); return true; }
         return false;
@@ -573,7 +574,7 @@ export default async function wizard({ params, query }) {
         if (miss) { location.hash = `#/create/${miss}`; return; }
         await persist(s);
         await model.saveDraft(KEY, { pid: s.pid, medId: null, mode: 'new', values: blankValues(s.pid) });
-        toast('دوا محفوظ ہو گئی۔ اب اگلی دوا۔', { kind: 'ok' });
+        toast(tr('دوا محفوظ ہو گئی۔ اب اگلی دوا۔'), { kind: 'ok' });
         location.hash = '#/create/2';
       }));
 
@@ -591,9 +592,9 @@ export default async function wizard({ params, query }) {
           if (step === '1') {
             const sel = radioVal(form, 'patient') || val(form, 'patient');
             const before = patient;
-            if (!sel) { showErr('patient', 'مریض چنیں یا نیا مریض لکھیں۔'); return; }
+            if (!sel) { showErr('patient', tr('مریض چنیں یا نیا مریض لکھیں۔')); return; }
             if (sel === 'new') {
-              if (!s.newPatient.name) { showErr('pname', 'مریض کا نام لکھیں۔'); return; }
+              if (!s.newPatient.name) { showErr('pname', tr('مریض کا نام لکھیں۔')); return; }
               const p = model.blankPatient(s.newPatient.name);
               p.relation = s.newPatient.relation;
               p.photoId = s.newPatient.photoId || null;
@@ -609,7 +610,7 @@ export default async function wizard({ params, query }) {
               // What was typed for one person must never end up on another person's card.
               await setAside({ ...s, pid: before.id });
               s.values = blankValues(s.pid);
-              toast(`پہلے لکھی ہوئی ادھوری دوا ${before.name} کے کارڈ پر رکھ دی گئی ہے۔`, { timeout: 8000 });
+              toast(tr`پہلے لکھی ہوئی ادھوری دوا ${before.name} کے کارڈ پر رکھ دی گئی ہے۔`, { timeout: 8000 });
             }
             await model.saveDraft(KEY, s);
             location.hash = '#/create/2';
@@ -622,11 +623,11 @@ export default async function wizard({ params, query }) {
             if (dups.length && s.dupOk !== normName(s.values.name)) {
               const same = model.hasName(dups[0], s.values.name);
               const choiceV = await openSheet({
-                title: same ? 'یہ دوا پہلے سے موجود ہے؟' : 'ملتے جلتے نام کی دوا موجود ہے',
-                body: html`<p class="lead">اس مریض کے کارڈ پر ${same ? 'اسی' : 'ملتے جلتے'} نام کی دوا پہلے سے ہے:</p>
-                  <ul class="plain">${dups.map((d) => html`<li>${bdi(model.medName(d))} — ${d.status === 'draft' ? 'تصدیق باقی' : 'کارڈ پر موجود'}</li>`)}</ul>
-                  ${note('ایپ خود کوئی دوا نہیں ملاتی۔ اگر ڈاکٹر نے یہی دوا دوبارہ لکھی ہے تو پرانی دوا کو بدلیں۔ اگر یہ الگ دوا ہے تو شامل کریں۔', 'warn')}`,
-                actions: [{ label: 'پرانی دوا دیکھیں', value: 'view', kind: 'primary' }, { label: 'پھر بھی الگ دوا شامل کریں', value: 'add', kind: 'secondary' }, { label: 'واپس', value: 'back', kind: 'ghost' }],
+                title: same ? tr('یہ دوا پہلے سے موجود ہے؟') : tr('ملتے جلتے نام کی دوا موجود ہے'),
+                body: html`<p class="lead">اس مریض کے کارڈ پر ${same ? tr('اسی') : tr('ملتے جلتے')} نام کی دوا پہلے سے ہے:</p>
+                  <ul class="plain">${dups.map((d) => html`<li>${bdi(model.medName(d))} — ${d.status === 'draft' ? tr('تصدیق باقی') : tr('کارڈ پر موجود')}</li>`)}</ul>
+                  ${note(tr('ایپ خود کوئی دوا نہیں ملاتی۔ اگر ڈاکٹر نے یہی دوا دوبارہ لکھی ہے تو پرانی دوا کو بدلیں۔ اگر یہ الگ دوا ہے تو شامل کریں۔'), 'warn')}`,
+                actions: [{ label: tr('پرانی دوا دیکھیں'), value: 'view', kind: 'primary' }, { label: tr('پھر بھی الگ دوا شامل کریں'), value: 'add', kind: 'secondary' }, { label: tr('واپس'), value: 'back', kind: 'ghost' }],
               });
               if (choiceV === 'view') { location.hash = `#/med/${dups[0].id}`; return; }
               if (choiceV !== 'add') return;
@@ -637,9 +638,9 @@ export default async function wizard({ params, query }) {
             const big = bigAmountCheck(s);
             if (big.length && s.bigOk !== JSON.stringify(big)) {
               const okBig = await openSheet({
-                title: 'مقدار دوبارہ دیکھ لیں',
+                title: tr('مقدار دوبارہ دیکھ لیں'),
                 body: html`<p class="lead">کیا پرچی پر یہی مقدار لکھی ہے؟</p><ul class="plain">${big.map((b) => html`<li>${b}</li>`)}</ul>`,
-                actions: [{ label: 'ہاں، پرچی پر یہی ہے', value: true }, { label: 'نہیں، ٹھیک کرتا ہوں', value: false, kind: 'secondary' }],
+                actions: [{ label: tr('ہاں، پرچی پر یہی ہے'), value: true }, { label: tr('نہیں، ٹھیک کرتا ہوں'), value: false, kind: 'secondary' }],
               });
               if (!okBig) return;
               s.bigOk = JSON.stringify(big);

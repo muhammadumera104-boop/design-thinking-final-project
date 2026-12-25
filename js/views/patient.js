@@ -1,11 +1,12 @@
 // Patient mode: one medicine at a time and exactly four actions — لے لی، ابھی نہیں، سنیں، مدد.
+import { tr, iso } from '../i18n.js';
 import { html, FOOD, TYPE, doseText, medCount, bdi } from '../util.js';
 import { icon } from '../icons.js';
 import { BAND, careDay, fmtDate, hm, fmtClock, bandTime } from '../time.js';
 import * as model from '../model.js';
 import { SAFETY, SCREEN } from '../strings.js';
 import { patientMode, setSetting, getSession, role, clearSession } from '../state.js';
-import { openSheet, holdButton, toast, on, announce, rerender } from '../ui.js';
+import { openSheet, holdButton, toast, on, announce, rerender, languageSeg } from '../ui.js';
 import { speakItem, speakText, stopAll } from '../audio.js';
 import { photoUrlOf, faceOf, recordText } from './parts.js';
 import { takeItem, notNowItem } from './doseactions.js';
@@ -19,7 +20,7 @@ async function exitPatientMode(pid) {
 
 async function chooser(patients) {
   return {
-    title: 'آپ کا کارڈ',
+    title: tr('آپ کا کارڈ'),
     chrome: 'min',
     nav: false,
     help: 'patient',
@@ -64,7 +65,7 @@ export default async function patientView({ query }) {
   const main = item
     ? html`<div class="pm-band" style="--band:${band.color};--band-ink:${band.ink}" data-pm="4,1">
         ${icon(band.icon)}<span class="pm-band-label">${bandTime(band.label, item.time)}</span>
-        <span class="pm-when">${isNow ? (f.now.length > 1 ? `ابھی ${f.now.length} دوائیں، پہلے یہ` : 'ابھی کی دوا') : 'اگلی دوا — ابھی وقت نہیں ہوا'}</span>
+        <span class="pm-when">${isNow ? (f.now.length > 1 ? tr`ابھی ${f.now.length} دوائیں، پہلے یہ` : tr('ابھی کی دوا')) : tr('اگلی دوا — ابھی وقت نہیں ہوا')}</span>
       </div>
       ${model.changeState(item.med) ? html`<p class="pm-late" data-pm="6">${icon('warning')}<span>اس دوا کی ہدایت بدل رہی ہے۔ پہلے گھر والوں سے پوچھیں۔</span></p>` : ''}
       <article class="pm-card ${isNow ? '' : 'upcoming'}" id="pm-card" aria-live="polite" data-pm="1,7">
@@ -73,16 +74,16 @@ export default async function patientView({ query }) {
           <p class="pm-name ${model.medName(item.med).length > 24 ? 'long' : ''}">${bdi(model.medName(item.med))}</p>
           <p class="pm-dose ${item.dose.unit === 'manual' ? 'long' : ''}">${doseText(item.dose)}</p>
           <p class="pm-food">${icon(food.icon)}<span>${food.label}</span></p>
-          ${ram ? html`<p class="pm-note">${icon('lantern')}<span>رمضان: ${ram === 'sehri' ? 'سحری' : 'افطار'}</span></p>` : ''}
+          ${ram ? html`<p class="pm-note">${icon('lantern')}<span>رمضان: ${ram === 'sehri' ? tr('سحری') : tr('افطار')}</span></p>` : ''}
         </div>
       </article>
-      ${after ? html`<p class="pm-after">${f.now.length > 1 ? `اس کے بعد ${medCount(f.now.length - 1)} اور ${f.now.length > 2 ? 'ہیں' : 'ہے'}` : `اس کے بعد: ${BAND[after.slot].label}`}</p>` : ''}`
+      ${after ? html`<p class="pm-after">${f.now.length > 2 ? tr`اس کے بعد ${medCount(f.now.length - 1)} اور ہیں` : f.now.length > 1 ? tr`اس کے بعد ${medCount(1)} اور ہے` : tr`اس کے بعد: ${BAND[after.slot].label}`}</p>` : ''}`
     : allDone
       ? html`<div class="pm-done" role="status" data-pm="2">${icon('tick-circle', { cls: 'pm-done-ic' })}<p>آج کی سب دوائیں ہو گئیں</p></div>`
-      : html`<div class="pm-done" role="status">${icon('clock', { cls: 'pm-done-ic muted' })}<p>${scheduled.length ? 'ابھی کوئی دوا نہیں' : 'آج کے لیے کوئی مقررہ دوا نہیں'}</p></div>`;
+      : html`<div class="pm-done" role="status">${icon('clock', { cls: 'pm-done-ic muted' })}<p>${scheduled.length ? tr('ابھی کوئی دوا نہیں') : tr('آج کے لیے کوئی مقررہ دوا نہیں')}</p></div>`;
 
   return {
-    title: 'مریض کی سکرین',
+    title: tr('مریض کی سکرین'),
     chrome: 'none',
     nav: false,
     help: 'patient',
@@ -101,7 +102,7 @@ export default async function patientView({ query }) {
       </header>
       <div class="pm-main" tabindex="-1">${main}
         ${f.late.length ? html`<p class="pm-late">${icon('warning')}<span>پہلے کی ${medCount(f.late.length, true)} کا اندراج نہیں ہوا۔ گھر والوں کو بتائیں۔</span></p>` : ''}
-        ${!item && notTaken ? html`<p class="pm-late">${icon('pause')}<span>آج ${medCount(notTaken)} نہیں لی گئی${notTaken > 1 ? 'ں' : ''}۔ گھر والوں کو بتائیں۔</span></p>` : ''}
+        ${!item && notTaken ? html`<p class="pm-late">${icon('pause')}<span>${notTaken > 1 ? tr`آج ${medCount(notTaken)} نہیں لی گئیں۔ گھر والوں کو بتائیں۔` : tr`آج ${medCount(notTaken)} نہیں لی گئی۔ گھر والوں کو بتائیں۔`}</span></p>` : ''}
       </div>
       <nav class="pm-actions" aria-label="چار بٹن" data-pm="5,3,7">
         <button type="button" class="pm-btn pm-take" data-act="take" ${item ? '' : 'disabled'}>${icon('tick')}<span>لے لی</span></button>
@@ -137,7 +138,7 @@ export default async function patientView({ query }) {
             t.setAttribute('role', 'status');
             t.innerHTML = String(html`${icon('tick-circle')}<span>لے لی</span>`);
             root.appendChild(t);
-            announce('دوا کا اندراج ہو گیا');
+            announce(tr('دوا کا اندراج ہو گیا'));
             setTimeout(rerender, 1300);
           }
         }
@@ -148,15 +149,15 @@ export default async function patientView({ query }) {
           card?.classList.add('speaking');
           let src;
           if (item) src = await speakItem(item);
-          else src = await speakText(allDone ? 'آج کی سب دوائیں ہو گئیں۔' : 'ابھی کوئی دوا نہیں۔', allDone ? 'ui-all-done' : 'ui-nothing-now');
+          else src = await speakText(allDone ? 'ui-all-done' : 'ui-nothing-now');
           card?.classList.remove('speaking');
           el.setAttribute('aria-pressed', 'false');
-          if (src === 'none') toast(item ? 'اس دوا کی آواز موجود نہیں۔ گھر والوں سے ریکارڈ کروائیں۔' : 'اس فون میں اردو آواز موجود نہیں۔', { kind: 'error', timeout: 9000 });
+          if (src === 'none') toast(item ? tr('اس دوا کی آواز موجود نہیں۔ گھر والوں سے ریکارڈ کروائیں۔') : tr('اس فون میں اردو آواز موجود نہیں۔'), { kind: 'error', timeout: 9000 });
         }
         if (a === 'help') await helpSheet(patient, items);
         if (a === 'code') {
           const ok = await openSheet({
-            title: 'باہر نکلنے کا دوسرا طریقہ',
+            title: tr('باہر نکلنے کا دوسرا طریقہ'),
             body: html`<p class="lead">یہ نمبر نیچے لکھیں:</p><p class="exit-code" dir="ltr" aria-label="${code.split('').join(' ')}">${code}</p>
               <label class="field"><span class="field-label">نمبر</span><input name="c" inputmode="numeric" dir="ltr" maxlength="3" autocomplete="off"></label>
               <p class="err" hidden role="alert">نمبر درست نہیں۔</p>
@@ -180,23 +181,24 @@ async function helpSheet(patient, items) {
   const e = patient.emergency || {};
   const list = items.filter((i) => !i.extra);
   await openSheet({
-    title: 'مدد',
+    title: tr('مدد'),
     cls: 'sheet-big',
     body: html`<div class="stack">
-      ${e.familyPhone ? html`<a class="btn btn-primary btn-xl btn-wide" href="tel:${e.familyPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>گھر والوں کو فون${e.familyName ? `: ${e.familyName}` : ''}</span></a>` : ''}
-      ${e.contactPhone ? html`<a class="btn btn-secondary btn-xl btn-wide" href="tel:${e.contactPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>فون${e.contactName ? `: ${e.contactName}` : ''}</span></a>` : ''}
+      ${e.familyPhone ? html`<a class="btn btn-primary btn-xl btn-wide" href="tel:${e.familyPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>گھر والوں کو فون${e.familyName ? `: ${iso(e.familyName)}` : ''}</span></a>` : ''}
+      ${e.contactPhone ? html`<a class="btn btn-secondary btn-xl btn-wide" href="tel:${e.contactPhone.replace(/[^\d+]/g, '')}">${icon('phone')}<span>فون${e.contactName ? `: ${iso(e.contactName)}` : ''}</span></a>` : ''}
       <a class="btn btn-danger btn-xl btn-wide" href="tel:1122">${icon('emergency')}<span>ایمرجنسی 1122</span></a>
       <button type="button" class="btn btn-secondary btn-lg btn-wide" data-h="explain">${icon('speaker')}<span>یہ سکرین کیسے چلائیں؟</span></button>
       <p class="lead" data-explain hidden>${SCREEN.patient}</p>
       <details class="card"><summary>${icon('list')}<span>آج کی سب دوائیں</span></summary>
-        <ul class="plain">${list.map((i) => html`<li>${BAND[i.slot].label}: ${bdi(model.medName(i.med))} — ${i.last ? recordText(i.last) : i.when === 'late' ? 'اندراج نہیں ہوا' : i.slot === 'asneeded' ? 'ضرورت کے وقت' : 'باقی'}</li>`)}</ul></details>
+        <ul class="plain">${list.map((i) => html`<li>${BAND[i.slot].label}: ${bdi(model.medName(i.med))} — ${i.last ? recordText(i.last) : i.when === 'late' ? tr('اندراج نہیں ہوا') : i.slot === 'asneeded' ? tr('ضرورت کے وقت') : tr('باقی')}</li>`)}</ul></details>
       <a class="btn btn-ghost btn-wide" href="#/emergency/${patient.id}">${icon('emergency')}<span>ایمرجنسی معلومات</span></a>
       <p class="note safety">${icon('shield')}<span>${SAFETY.emergency}</span></p>
+      <p class="field-label">${icon('globe')}<span>زبان</span></p>${languageSeg()}
     </div>`,
     onMount: (root) => {
       root.querySelector('[data-h="explain"]').addEventListener('click', () => {
         root.querySelector('[data-explain]').hidden = false;
-        speakText(SCREEN.patient, 'help-patient');
+        speakText('help-patient');
       });
       return () => stopAll();
     },

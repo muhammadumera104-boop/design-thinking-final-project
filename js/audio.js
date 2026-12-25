@@ -1,5 +1,6 @@
 // Voice: helper recording → team-verified clips → device Urdu voice → ask the family to record.
 // Never plays a half sentence and never uses a Hindi or English voice.
+import { tr, inUrdu } from './i18n.js';
 import { html, raw, amountWords, countableUnit, isLatin, FOOD, doseWords } from './util.js';
 import { BAND, spokenTime } from './time.js';
 import * as model from './model.js';
@@ -8,7 +9,7 @@ import { SCREEN, ICON_GUIDE, QUIZ } from './strings.js';
 
 // ---------- team clip catalogue (also the recording list for the team) ----------
 const AMOUNTS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 15, 20];
-export const CLIPS = [
+export const CLIPS = inUrdu(() => [
   ...Object.values(BAND).map((b) => ({ id: `band-${b.key}`, text: b.label, group: 'وقت' })),
   { id: 'this-medicine', text: 'یہ دوا', group: 'جوڑ' },
   ...AMOUNTS.map((n) => ({ id: `amt-${n}`, text: amountWords(n), group: 'مقدار' })),
@@ -30,7 +31,7 @@ export const CLIPS = [
   ...Object.entries(QUIZ).map(([k, text]) => ({ id: `quiz-${k}`, text, group: 'تین سوال' })),
   ...ICON_GUIDE.map((g) => ({ id: `sign-${g.icon}`, text: g.text, group: 'نشانوں کا مطلب' })),
   ...Object.entries(SCREEN).map(([k, text]) => ({ id: `help-${k}`, text, group: 'صفحوں کی وضاحت' })),
-];
+]);
 export const CLIP = Object.fromEntries(CLIPS.map((c) => [c.id, c]));
 
 function unitClip(unit, n) {
@@ -48,11 +49,12 @@ export function clipIdsFor(slot, dose, food) {
   if (!amt || !unit) return null;
   return [`band-${slot}`, 'this-medicine', amt, unit, `food-${food || 'none'}`];
 }
-export function sentenceFor(item, med) {
+/** The spoken sentence. It is Urdu whatever language the screens have. */
+export const sentenceFor = (item, med) => inUrdu(() => {
   const d = item.dose || {};
   const parts = [BAND[item.slot]?.label || ''];
   if (item.time) parts.push(spokenTime(item.time));
-  if (item.slot === 'asneeded' && d.when) parts.push(d.when);
+  if (item.slot === 'asneeded' && d.when) parts.push(med.schedule?.asneeded?.when || d.when);
   parts.push(med.name && !isLatin(med.name) ? med.name : 'یہ دوا');
   if (d.unit === 'manual' || !countableUnit(d.unit)) {
     parts.push(doseWords(d));
@@ -62,7 +64,7 @@ export function sentenceFor(item, med) {
     parts.push(FOOD[med.food || 'none'].speak);
   }
   return parts.filter(Boolean).join('، ') + '۔';
-}
+});
 
 // ---------- bundled + team clips ----------
 let manifestP = null;
@@ -205,13 +207,11 @@ export async function speakItems(items, onItem = () => {}) {
   return my === seq ? 'ok' : 'stopped';
 }
 /** Fixed app sentence: verified team clip → Urdu voice → silent (text stays on screen). */
-export async function speakText(text, clipId) {
-  if (clipId) {
-    const src = await clipSource(clipId);
-    if (src) { try { const my = ++token; await playEl(await loadAudio(src), my); return 'team'; } catch { /* fall through */ } }
-  }
+export async function speakText(clipId) {
+  const src = await clipSource(clipId);
+  if (src) { try { const my = ++token; await playEl(await loadAudio(src), my); return 'team'; } catch { /* fall through */ } }
   const v = await urduVoice();
-  if (v && (await speak(text, v)) !== 'error') return 'tts';
+  if (v && (await speak(CLIP[clipId].text, v)) !== 'error') return 'tts';
   return 'none';
 }
 
@@ -251,7 +251,7 @@ export class Recorder {
  * loses it. A second recording is only a trial: the old one stays until the helper picks the new one.
  * Calls onChange(blob|null) when the kept recording changes. Returns a cleanup function with a finish() method.
  */
-export function mountRecorder(el, { existingUrl = '', onChange, maxSec = 60, label = 'آواز ریکارڈ کریں' }) {
+export function mountRecorder(el, { existingUrl = '', onChange, maxSec = 60, label = tr('آواز ریکارڈ کریں') }) {
   let kept = existingUrl;
   let rec = null, blob = null, url = existingUrl, timer = null, mode = existingUrl ? 'saved' : 'idle', problem = '';
   const secs = () => Math.floor((Date.now() - rec.startedAt) / 1000);
@@ -287,7 +287,7 @@ export function mountRecorder(el, { existingUrl = '', onChange, maxSec = 60, lab
       if (kept) { mode = 'trial'; draw(); } else keep();
       return;
     }
-    problem = 'ریکارڈنگ بہت چھوٹی تھی، محفوظ نہیں ہوئی۔ دوبارہ ریکارڈ کریں۔';
+    problem = tr('ریکارڈنگ بہت چھوٹی تھی، محفوظ نہیں ہوئی۔ دوبارہ ریکارڈ کریں۔');
     url = kept;
     mode = kept ? 'saved' : 'idle';
     draw();
@@ -301,16 +301,16 @@ export function mountRecorder(el, { existingUrl = '', onChange, maxSec = 60, lab
       problem = '';
       const r = new Recorder();
       try { await r.start(); } catch (err) {
-        problem = err?.name === 'NotFoundError' ? 'اس فون میں مائیکروفون نہیں ملا۔' : 'مائیکروفون کی اجازت نہیں ملی۔ فون یا براؤزر کی سیٹنگ میں اجازت دیں، پھر دوبارہ دبائیں۔';
+        problem = err?.name === 'NotFoundError' ? tr('اس فون میں مائیکروفون نہیں ملا۔') : tr('مائیکروفون کی اجازت نہیں ملی۔ فون یا براؤزر کی سیٹنگ میں اجازت دیں، پھر دوبارہ دبائیں۔');
         draw();
         return;
       }
       if (!el.isConnected) { r.cancel(); return; }
       rec = r;
       mode = 'recording'; draw();
-      timer = setInterval(() => { if (!rec) return; if (secs() >= maxSec) stopRec(); else { const t = el.querySelector('.rec-time'); if (t) t.textContent = `${secs()} سیکنڈ (حد ${maxSec})`; } }, 500);
+      timer = setInterval(() => { if (!rec) return; if (secs() >= maxSec) stopRec(); else { const t = el.querySelector('.rec-time'); if (t) t.textContent = tr`${secs()} سیکنڈ (حد ${maxSec})`; } }, 500);
     } else if (act === 'stop') await stopRec();
-    else if (act === 'play') { stopAll(); const my = ++token; try { await playEl(await loadAudio(url), my); } catch { problem = 'یہ آواز چل نہیں سکی۔ دوبارہ ریکارڈ کریں۔'; draw(); } }
+    else if (act === 'play') { stopAll(); const my = ++token; try { await playEl(await loadAudio(url), my); } catch { problem = tr('یہ آواز چل نہیں سکی۔ دوبارہ ریکارڈ کریں۔'); draw(); } }
     else if (act === 'keep') keep();
     else if (act === 'old') { stopAll(); url = kept; blob = null; mode = 'saved'; draw(); }
     else if (act === 'remove') { stopAll(); blob = null; url = ''; kept = ''; mode = 'idle'; draw(); onChange?.(null); }

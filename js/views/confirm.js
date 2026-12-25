@@ -1,5 +1,6 @@
 // Per-medicine confirmation. A medicine reaches the card only after "ٹھیک ہے".
-import { html, TYPE, FOOD, doseText, LANGS, fmtAmount, unitWord, medCount, bdi } from '../util.js';
+import { tr, iso, DIR } from '../i18n.js';
+import { html, TYPE, FOOD, doseText, LANGS, fmtAmount, unitWord, medCount, bdi, chosenText } from '../util.js';
 import { icon } from '../icons.js';
 import { BANDS, ASNEEDED, fmtDate, fmtMonth, WEEKDAYS, fmtClock, bandTime } from '../time.js';
 import * as model from '../model.js';
@@ -11,6 +12,8 @@ import { startReminders } from '../reminders.js';
 import { startPatientMode } from './actions.js';
 import { labelPill, showRxPhoto } from './parts.js';
 
+const ARROW = DIR === 'rtl' ? '←' : '→'; // before → now, in reading direction
+
 function slotsHtml(v) {
   const s = v.schedule;
   if (s.mode === 'asneeded') {
@@ -21,11 +24,11 @@ function slotsHtml(v) {
     ${icon(b.icon)}<span class="cf-band">${bandTime(b.label, s.slots[b.key].time)}</span><strong class="cf-dose">${doseText(s.slots[b.key])}</strong></div>`);
 }
 function durationText(s) {
-  const parts = [`شروع: ${fmtDate(s.start)}`];
-  if (s.durKind === 'days') parts.push(`${s.days} دن (آخری دن ${fmtDate(model.endDate(s))})`);
-  else if (s.durKind === 'end') parts.push(`آخری دن: ${fmtDate(s.end)}`);
-  else parts.push('جاری — جب تک ڈاکٹر کہیں');
-  if (s.mode === 'scheduled') parts.push(s.freq === 'weekdays' ? `صرف: ${s.weekdays.slice().sort().map((d) => WEEKDAYS[d]).join('، ')}` : 'روزانہ');
+  const parts = [tr`شروع: ${fmtDate(s.start)}`];
+  if (s.durKind === 'days') parts.push(tr`${s.days} دن (آخری دن ${fmtDate(model.endDate(s))})`);
+  else if (s.durKind === 'end') parts.push(tr`آخری دن: ${fmtDate(s.end)}`);
+  else parts.push(tr('جاری — جب تک ڈاکٹر کہیں'));
+  if (s.mode === 'scheduled') parts.push(s.freq === 'weekdays' ? tr`صرف: ${s.weekdays.slice().sort().map((d) => WEEKDAYS[d]).join(tr('، '))}` : tr('روزانہ'));
   return parts.join(' · ');
 }
 async function photosHtml(v) {
@@ -39,39 +42,39 @@ async function photosHtml(v) {
 function diffList(m) {
   const a = m, b = { ...m, ...m.pending };
   const out = [];
-  if (m.status === 'stopped') out.push('بند دوا دوبارہ کارڈ پر آ جائے گی');
-  if (a.name !== b.name) out.push(`نام: ${model.medName(a)} ← ${model.medName(b)}`);
-  if (a.type !== b.type) out.push(`قسم: ${TYPE[a.type]?.label} ← ${TYPE[b.type]?.label}`);
-  if (a.food !== b.food) out.push(`کھانا: ${FOOD[a.food]?.label} ← ${FOOD[b.food]?.label}`);
+  if (m.status === 'stopped') out.push(tr('بند دوا دوبارہ کارڈ پر آ جائے گی'));
+  if (a.name !== b.name) out.push(tr`نام: ${model.medName(a)} ← ${model.medName(b)}`);
+  if (a.type !== b.type) out.push(tr`قسم: ${TYPE[a.type]?.label} ← ${TYPE[b.type]?.label}`);
+  if (a.food !== b.food) out.push(tr`کھانا: ${FOOD[a.food]?.label} ← ${FOOD[b.food]?.label}`);
   const sa = a.schedule, sb = b.schedule;
-  if (sa.mode !== sb.mode) out.push('مقررہ وقت / ضرورت کے وقت بدلا');
+  if (sa.mode !== sb.mode) out.push(tr('مقررہ وقت / ضرورت کے وقت بدلا'));
   for (const bd of BANDS) {
     const x = sa.slots[bd.key], y = sb.slots[bd.key];
-    const tx = x.on ? doseText(x) + (x.time ? ` ${fmtClock(x.time)}` : '') : 'نہیں';
-    const ty = y.on ? doseText(y) + (y.time ? ` ${fmtClock(y.time)}` : '') : 'نہیں';
-    if (sb.mode === 'scheduled' && tx !== ty) out.push(`${bd.label}: ${tx} ← ${ty}`);
+    const tx = x.on ? doseText(x) + (x.time ? ` ${fmtClock(x.time)}` : '') : tr('نہیں', 'none');
+    const ty = y.on ? doseText(y) + (y.time ? ` ${fmtClock(y.time)}` : '') : tr('نہیں', 'none');
+    if (sb.mode === 'scheduled' && tx !== ty) out.push(`${bd.label}: ${tx} ${ARROW} ${ty}`);
   }
-  if (sb.mode === 'asneeded' && doseText(sa.asneeded) !== doseText(sb.asneeded)) out.push(`ضرورت کے وقت: ${doseText(sa.asneeded) || 'نہیں'} ← ${doseText(sb.asneeded)}`);
-  if (sb.mode === 'asneeded' && (sa.asneeded.when || '') !== (sb.asneeded.when || '')) out.push(`کب: ${sa.asneeded.when || 'نہیں لکھا'} ← ${sb.asneeded.when || 'نہیں لکھا'}`);
-  if (durationText(sa) !== durationText(sb)) out.push(`مدت: ${durationText(sb)}`);
-  if (JSON.stringify(a.photos) !== JSON.stringify(b.photos)) out.push('تصویر بدلی');
-  if ((a.audio?.blobId || '') !== (b.audio?.blobId || '')) out.push('آواز بدلی');
+  if (sb.mode === 'asneeded' && doseText(sa.asneeded) !== doseText(sb.asneeded)) out.push(tr`ضرورت کے وقت: ${doseText(sa.asneeded) || tr('نہیں', 'none')} ← ${doseText(sb.asneeded)}`);
+  if (sb.mode === 'asneeded' && (sa.asneeded.when || '') !== (sb.asneeded.when || '')) out.push(tr`کب: ${sa.asneeded.when || tr('نہیں لکھا')} ← ${sb.asneeded.when || tr('نہیں لکھا')}`);
+  if (durationText(sa) !== durationText(sb)) out.push(tr`مدت: ${durationText(sb)}`);
+  if (JSON.stringify(a.photos) !== JSON.stringify(b.photos)) out.push(tr('تصویر بدلی'));
+  if ((a.audio?.blobId || '') !== (b.audio?.blobId || '')) out.push(tr('آواز بدلی'));
   const da = a.details || {}, db = b.details || {};
-  const said = { purpose: ['کس لیے', (d) => (d.purpose === 'دیگر' ? d.purposeOther : d.purpose)], doctorName: ['ڈاکٹر', (d) => d.doctorName], prescriptionDate: ['پرچی کی تاریخ', (d) => (d.prescriptionDate ? fmtDate(d.prescriptionDate) : '')], storage: ['کیسے رکھیں', (d) => (d.storage === 'دیگر' ? d.storageOther : d.storage)], instructions: ['ہدایت', (d) => d.instructions], warnings: ['احتیاط', (d) => d.warnings] };
-  for (const [label, get] of Object.values(said)) if ((get(da) || '') !== (get(db) || '')) out.push(`${label}: ${get(da) || 'نہیں'} ← ${get(db) || 'نہیں'}`);
-  if ((da.prescriptionPhotoId || '') !== (db.prescriptionPhotoId || '')) out.push('پرچی کی تصویر بدلی');
+  const said = { purpose: [tr('کس لیے'), (d) => chosenText(d.purpose, d.purposeOther)], doctorName: [tr('ڈاکٹر'), (d) => iso(d.doctorName)], prescriptionDate: [tr('پرچی کی تاریخ'), (d) => (d.prescriptionDate ? fmtDate(d.prescriptionDate) : '')], storage: [tr('کیسے رکھیں'), (d) => chosenText(d.storage, d.storageOther)], instructions: [tr('ہدایت'), (d) => d.instructions], warnings: [tr('احتیاط'), (d) => d.warnings] };
+  for (const [label, get] of Object.values(said)) if ((get(da) || '') !== (get(db) || '')) out.push(`${label}: ${get(da) || tr('نہیں', 'none')} ${ARROW} ${get(db) || tr('نہیں', 'none')}`);
+  if ((da.prescriptionPhotoId || '') !== (db.prescriptionPhotoId || '')) out.push(tr('پرچی کی تصویر بدلی'));
   return out;
 }
 
 /** "Cancel this change" and "remove this medicine", shared by both versions of the screen. */
 async function removeStep(act, m, v) {
   if (act === 'discard') {
-    if (!(await confirmSheet({ title: 'تبدیلی منسوخ کریں؟', text: m.status === 'stopped' ? 'یہ دوا بند ہی رہے گی۔' : 'پرانی ہدایت ہی کارڈ پر رہے گی۔', ok: 'ہاں، منسوخ کریں', danger: true }))) return;
+    if (!(await confirmSheet({ title: tr('تبدیلی منسوخ کریں؟'), text: m.status === 'stopped' ? tr('یہ دوا بند ہی رہے گی۔') : tr('پرانی ہدایت ہی کارڈ پر رہے گی۔'), ok: tr('ہاں، منسوخ کریں'), danger: true }))) return;
     await model.discardPending(m.id);
     dispatchEvent(new HashChangeEvent('hashchange'));
   }
   if (act === 'delete') {
-    if (!(await confirmSheet({ title: 'یہ دوا ہٹائیں؟', text: `${model.medName(v)} کارڈ میں شامل نہیں ہو گی۔`, ok: 'ہاں، ہٹائیں', danger: true }))) return;
+    if (!(await confirmSheet({ title: tr('یہ دوا ہٹائیں؟'), text: tr`${model.medName(v)} کارڈ میں شامل نہیں ہو گی۔`, ok: tr('ہاں، ہٹائیں'), danger: true }))) return;
     await model.deleteDraftMed(m.id);
     dispatchEvent(new HashChangeEvent('hashchange'));
   }
@@ -89,12 +92,12 @@ export default async function confirm({ params, query }) {
   if (!queue.length) {
     const done = query.get('done') === '1';
     return {
-      title: done ? 'کارڈ تیار ہے' : 'تصدیق',
+      title: done ? tr('کارڈ تیار ہے') : tr('تصدیق'),
       help: 'confirm',
       nav: 'create',
       back,
       html: html`<section class="page confirm-done">
-        <div class="success" role="status" data-pm="2">${icon('tick-circle', { cls: 'success-ic' })}<h1>${done ? 'کارڈ تیار ہے' : 'سب دوائیں تصدیق شدہ ہیں'}</h1>
+        <div class="success" role="status" data-pm="2">${icon('tick-circle', { cls: 'success-ic' })}<h1>${done ? tr('کارڈ تیار ہے') : tr('سب دوائیں تصدیق شدہ ہیں')}</h1>
           <p class="lead">${bdi(patient.name)} کا دوائی کارڈ اب استعمال کے لیے تیار ہے۔</p></div>
         <div class="stack">
           <a class="btn btn-primary btn-lg btn-wide" href="#/card/${patient.id}">${icon('cards')}<span>کارڈ دیکھیں</span></a>
@@ -114,7 +117,7 @@ export default async function confirm({ params, query }) {
   const gap = gapOf(m);
   if (gap) {
     return {
-      title: 'ادھوری دوا',
+      title: tr('ادھوری دوا'),
       help: 'confirm',
       nav: 'create',
       back,
@@ -125,7 +128,7 @@ export default async function confirm({ params, query }) {
           ${await photosHtml(v)}
           <h2 class="cf-name">${bdi(model.medName(v))}</h2>
         </article>
-        ${note(`جب تک یہ مکمل نہ ہو، کارڈ پر نہیں آئے گی${m.status === 'active' ? '، پرانی ہدایت ہی رہے گی' : ''}۔ باقی ہے: ${gap.message}`, 'warn')}
+        ${note(tr`جب تک یہ مکمل نہ ہو، کارڈ پر نہیں آئے گی${m.status === 'active' ? tr('، پرانی ہدایت ہی رہے گی') : ''}۔ باقی ہے: ${gap.message}`, 'warn')}
         <a class="btn btn-primary btn-xl btn-wide" href="#/create/${gap.step}?med=${m.id}&to=${gap.step}">${icon('edit')}<span>مکمل کریں</span></a>
         <div class="row center">
           ${isEdit ? html`<button type="button" class="btn btn-ghost danger" data-act="discard">${icon('undo')}<span>یہ تبدیلی منسوخ کریں</span></button>`
@@ -139,16 +142,16 @@ export default async function confirm({ params, query }) {
   const pack = !isEdit && d.firstPackage;
   const rxUrl = d.prescriptionPhotoId ? await model.blobUrl(d.prescriptionPhotoId) : '';
   return {
-    title: 'تصدیق کریں',
+    title: tr('تصدیق کریں'),
     help: 'confirm',
     nav: 'create',
     back,
     html: html`<section class="page confirm">
       <p class="step-count">تصدیق باقی: ${medCount(total)}</p>
       <h1>کیا یہ بالکل ڈاکٹر کی پرچی کے مطابق ہے؟</h1>
-      ${safety('پرچی ہاتھ میں لے کر ہر چیز ملائیں: نام، وقت، مقدار اور کھانا۔')}
+      ${safety(tr('پرچی ہاتھ میں لے کر ہر چیز ملائیں: نام، وقت، مقدار اور کھانا۔'))}
       ${rxUrl ? html`<button type="button" class="btn btn-secondary btn-wide" data-act="rx">${icon('rx')}<span>پرچی کی تصویر دیکھیں</span></button>` : ''}
-      ${model.courseOver(v) ? note('لکھا ہوا آخری دن گزر چکا ہے، اس لیے یہ دوا کارڈ پر نہیں آئے گی۔ تاریخ پرچی سے دوبارہ ملا لیں۔', 'warn') : ''}
+      ${model.courseOver(v) ? note(tr('لکھا ہوا آخری دن گزر چکا ہے، اس لیے یہ دوا کارڈ پر نہیں آئے گی۔ تاریخ پرچی سے دوبارہ ملا لیں۔'), 'warn') : ''}
       <article class="card cf-card" data-pm="6,1">
         ${await photosHtml(v)}
         <h2 class="cf-name">${bdi(model.medName(v))}${model.instructionChanged(m) ? labelPill('changed') : ''}</h2>
@@ -158,10 +161,10 @@ export default async function confirm({ params, query }) {
         <p class="cf-dur">${icon('calendar')}<span>${durationText(v.schedule)}</span></p>
         ${v.audio?.blobId ? html`<button type="button" class="btn btn-secondary" data-act="play">${icon('speaker')}<span>ریکارڈ کی ہوئی آواز سنیں (${LANGS[v.audio.lang] || ''})</span></button>` : html`<p class="hint">${icon('mic')} آواز ریکارڈ نہیں کی گئی</p>`}
         ${d.purpose || d.doctorName || d.prescriptionDate || d.storage || d.instructions || d.warnings || pack ? html`<dl class="kv">
-          ${d.purpose ? html`<dt>کس لیے</dt><dd>${d.purpose === 'دیگر' ? d.purposeOther : d.purpose}</dd>` : ''}
+          ${d.purpose ? html`<dt>کس لیے</dt><dd>${chosenText(d.purpose, d.purposeOther)}</dd>` : ''}
           ${d.doctorName ? html`<dt>ڈاکٹر</dt><dd>${d.doctorName}</dd>` : ''}
           ${d.prescriptionDate ? html`<dt>پرچی کی تاریخ</dt><dd>${fmtDate(d.prescriptionDate)}</dd>` : ''}
-          ${d.storage ? html`<dt>کیسے رکھیں</dt><dd>${d.storage === 'دیگر' ? d.storageOther : d.storage}</dd>` : ''}
+          ${d.storage ? html`<dt>کیسے رکھیں</dt><dd>${chosenText(d.storage, d.storageOther)}</dd>` : ''}
           ${d.instructions ? html`<dt>ہدایت</dt><dd>${d.instructions}</dd>` : ''}
           ${d.warnings ? html`<dt>احتیاط</dt><dd>${d.warnings}</dd>` : ''}
           ${pack?.qty ? html`<dt>ڈبی</dt><dd>${fmtAmount(pack.qty)} ${unitWord(model.PKG_UNIT[v.type] || 'piece', pack.qty)}</dd>` : ''}
@@ -197,7 +200,7 @@ export default async function confirm({ params, query }) {
             }
             model.persistStorage();
             startReminders();
-            toast(`${model.medName(v)}: تصدیق ہو گئی`, { kind: 'ok' });
+            toast(tr`${model.medName(v)}: تصدیق ہو گئی`, { kind: 'ok' });
             if (total === 1) location.hash = `#/confirm/${patient.id}?done=1`;
             else dispatchEvent(new HashChangeEvent('hashchange'));
           }

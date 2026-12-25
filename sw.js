@@ -1,7 +1,7 @@
 // Dawai Card service worker: the whole app works offline after the first visit.
 // The VERSION and SHELL list between the stamp markers are written by tools/stamp-sw.mjs.
 // @stamp-start
-const VERSION = 'd27c58c9cd06';
+const VERSION = 'b5850db97854';
 const SHELL = [
   "./",
   "index.html",
@@ -15,8 +15,11 @@ const SHELL = [
   "js/carddata.js",
   "js/db.js",
   "js/demo.js",
+  "js/i18n.js",
   "js/icons.js",
   "js/keepform.js",
+  "js/lang/en.js",
+  "js/lang/ro.js",
   "js/maintenance.js",
   "js/medcheck.js",
   "js/media.js",

@@ -25,6 +25,7 @@ docs/             product and test documents
 | Module | Responsibility |
 |---|---|
 | `util.js`, `time.js` | safe HTML templating (auto-escaping), ids, amounts and fractions; local dates (never `toISOString`), care-day boundary (03:00), Urdu date and time text |
+| `i18n.js`, `lang/en.js`, `lang/ro.js` | language of the screens, direction of the page, look-up of translations |
 | `db.js`, `maintenance.js` | IndexedDB open + versioned migrations, transactions, quota errors; removal of photos and recordings nothing points to |
 | `state.js`, `accounts.js` | session, settings, current patient; demo accounts with salted hashes, checked on the phone |
 | `model.js`, `medcheck.js`, `carddata.js`, `demo.js` | patients, medicines (versions, pending edits), day plan, dose records, stock ledger, prescriptions; what is still missing in a medicine; the data of the drawn card; DEMO patient |
@@ -33,6 +34,14 @@ docs/             product and test documents
 | `canvas.js` | drawings: card, stickers, weekly chart, wallpaper, emergency card, QR card |
 | `reminders.js`, `backup.js`, `zip.js` | reminders while open and `.ics` export; encrypted backup; ZIP of team recordings |
 | `views/*.js` | screens grouped by area; barcode/GS1 reading is in `views/safety.js`, print and share rules in `views/actions.js` |
+
+### Languages
+- Urdu is written in the code itself. The Urdu text is also the key for the English and Roman Urdu word lists, so a missing translation shows Urdu and never an empty place.
+- `tr('…')`, `` tr`…` `` and `` html`…` `` look texts up. Values stay outside the key: `` tr`${n} دن` `` is looked up as `{0} دن`.
+- `i18n.js` reads the choice (`localStorage` key `dawai-lang`) before any other module draws something and sets `lang`, `dir` and `data-lang` on `<html>`. A change of language reloads the page on the same screen; half-filled forms come back through `keepform.js`.
+- The app stores its own words (units, reasons, statuses) in Urdu or as keys and translates them only when they are shown. A change of language therefore changes no data, and a backup can be restored in any language.
+- On left-to-right pages every typed text that contains Urdu is isolated (`iso()` or `<bdi>`). Without this, a name such as "گولی 500mg" could be pulled apart and the strength would stand next to another word.
+- Everything that is spoken runs inside `inUrdu()` and ignores the chosen language.
 
 ### Routing
 Hash routes (`#/card/abc`). Each step of the wizard and each sheet pushes a history entry, so the Android Back button behaves as expected. Guards: no session → login; patient-mode lock → `#/patient`; doctor/pharmacist → their read-only routes.
@@ -54,7 +63,7 @@ All calendar dates are built from local `Date` getters (`YYYY-MM-DD`). A dose be
 helper recording → verified team clips (bundled files listed in `audio/manifest.json`, or admin-recorded clips marked verified) assembled only if **every** clip of the sentence exists → device voice whose `lang` starts with `ur` and that is stored on the phone → request to record. Hindi/English voices are never used.
 
 ### Canvas
-Waits for `document.fonts.load` of Noto Nastaliq Urdu, sets `ctx.direction = 'rtl'`, draws text in separate runs for Urdu and Latin, never uses html2canvas. The same canvas → Blob is used for print and share.
+Waits for `document.fonts.load` of Noto Nastaliq Urdu, sets `ctx.direction` to the direction of the chosen language, draws text in separate runs for Urdu and Latin, never uses html2canvas. The same canvas → Blob is used for print and share.
 
 ### Sharing and printing
 `navigator.share({files})` when `canShare` allows; otherwise download. WhatsApp text uses `https://wa.me/?text=`. Printing injects the image/HTML into `#print-root` and calls `window.print()`.

@@ -1,8 +1,6 @@
 // Sample ("DEMO") card with obviously fictional medicines, for trying the app. Never real medical advice.
-import { blankPatient, blankMedicine, savePatient, saveMed, listPatients, addPackage } from './model.js';
+import { blankPatient, blankMedicine, savePatient, saveMed, listPatients, addPackage, DEMO_PATIENT, DEMO_NOTE } from './model.js';
 import { careDay, addDays } from './time.js';
-
-export const DEMO_NOTE = 'یہ صرف نمونہ ہے۔ نام اور مقدار فرضی ہیں، کسی اصلی دوا کی ہدایت نہیں۔';
 
 /** Static description used for the home-page preview (not saved). */
 export function demoMeds(patientId = 'demo') {
@@ -40,7 +38,7 @@ export function demoMeds(patientId = 'demo') {
 export async function createDemo() {
   const existing = (await listPatients()).find((p) => p.isDemo);
   if (existing) return existing;
-  const p = blankPatient('نمونہ مریض (DEMO)');
+  const p = blankPatient(DEMO_PATIENT);
   p.isDemo = true;
   p.emergency.notes = DEMO_NOTE;
   await savePatient(p);

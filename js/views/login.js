@@ -1,14 +1,15 @@
+import { tr } from '../i18n.js';
 import { html } from '../util.js';
 import { icon } from '../icons.js';
 import { SAFETY } from '../strings.js';
 import { verifyLogin, ACCOUNTS, ROLE_INFO, ROLE_ORDER } from '../accounts.js';
 import { setSession, setSetting } from '../state.js';
-import { note, on } from '../ui.js';
+import { note, on, languageSeg } from '../ui.js';
 
 export default async function login() {
   const roles = ROLE_ORDER.filter((r) => r !== 'admin');
   return {
-    title: 'لاگ اِن',
+    title: tr('لاگ اِن'),
     help: 'login',
     nav: false,
     html: html`<section class="page login">
@@ -17,6 +18,7 @@ export default async function login() {
         <h1>دوائی کارڈ</h1>
         <p class="lead">دوا کا تصویری اور آواز والا کارڈ، گھر والوں اور بزرگوں کے لیے</p>
       </div>
+      ${languageSeg()}
       <form class="card stack" id="login-form" novalidate>
         <label class="field" for="lg-email"><span class="field-label">ای میل</span>
           <input id="lg-email" type="email" name="email" autocomplete="username" dir="ltr" inputmode="email" required aria-required="true"></label>
@@ -47,7 +49,7 @@ export default async function login() {
           const show = form.password.type === 'password';
           form.password.type = show ? 'text' : 'password';
           el.setAttribute('aria-pressed', String(show));
-          el.setAttribute('aria-label', show ? 'پاس ورڈ چھپائیں' : 'پاس ورڈ دکھائیں');
+          el.setAttribute('aria-label', show ? tr('پاس ورڈ چھپائیں') : tr('پاس ورڈ دکھائیں'));
         }),
       ];
       form.addEventListener('submit', async (e) => {
@@ -55,12 +57,12 @@ export default async function login() {
         err.hidden = true;
         const email = form.email.value.trim().toLowerCase();
         const pass = form.password.value;
-        if (!email || !pass) { err.textContent = 'ای میل اور پاس ورڈ دونوں لکھیں۔'; err.hidden = false; return; }
+        if (!email || !pass) { err.textContent = tr('ای میل اور پاس ورڈ دونوں لکھیں۔'); err.hidden = false; return; }
         const btn = form.querySelector('[type=submit]');
         btn.disabled = true;
         const acc = await verifyLogin(email, pass);
         btn.disabled = false;
-        if (!acc) { err.textContent = 'ای میل یا پاس ورڈ درست نہیں۔ دوبارہ دیکھ کر لکھیں۔'; err.hidden = false; form.password.select(); return; }
+        if (!acc) { err.textContent = tr('ای میل یا پاس ورڈ درست نہیں۔ دوبارہ دیکھ کر لکھیں۔'); err.hidden = false; form.password.select(); return; }
         await setSession({ email: acc.email, role: acc.role, at: Date.now() });
         if (acc.role !== 'patient') await setSetting('patientMode', { active: false });
         location.hash = { patient: '#/patient', doctor: '#/doctor', pharmacist: '#/pharmacist' }[acc.role] || '#/home';
