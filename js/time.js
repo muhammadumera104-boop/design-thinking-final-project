@@ -31,7 +31,7 @@ export function parseDate(s) {
 export function addDays(s, n) {
   const d = parseDate(s);
   d.setDate(d.getDate() + n);
-  return dateSstored(d);
+  return dateStr(d);
 }
 /** b − a in whole days, immune to daylight-saving changes. */
 export function diffDays(a, b) {
