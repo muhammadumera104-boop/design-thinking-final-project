@@ -1,6 +1,6 @@
 // Shared HTML pieces for medicines and cards.
 import { t, rich, iso } from '../i18n.js';
-import { personName } from '../accounts.js';
+import { personName, ROLE_INFO } from '../accounts.js';
 import { html, FOOD, TYPE, REASONS, doseText, bdi, medCount } from '../util.js';
 import { icon } from '../icons.js';
 import { BANDS, BAND, fmtClock, fmtWhen, fmtDate, careDay, expiryInfo } from '../time.js';
@@ -8,7 +8,8 @@ import { blobUrl, medName, medLabel, changeState, instructionChanged, dayPlan, c
 import { cardGroups, scheduleNote, rowLine } from '../carddata.js';
 import { SAFETY } from '../strings.js';
 import { openSheet, note, empty } from '../ui.js';
-import { isHelper } from '../state.js';
+import { isHelper, role, recorderName } from '../state.js';
+import { person } from '../art.js';
 
 export async function photoUrlOf(m) {
   const id = m?.photos?.box || m?.photos?.blister || m?.photos?.pill;
@@ -29,6 +30,19 @@ export function medPhoto(m, url, cls = 'med-photo') {
     ? html`<img class="${cls}" src="${url}" alt="${t('dose.photo') + ' ' + iso(medName(m))}" decoding="async">`
     : html`<span class="${cls} med-photo-icon" aria-hidden="true">${icon(TYPE[m.type]?.icon || 'tablet')}</span>`;
 }
+/** The top of every role's own home: who is logged in, as what, and the way out. */
+export const roleHead = (title = '', action = '') => html`<div class="home-top"><div class="role-head">${person(role())}<div>
+    ${title ? '' : html`<p class="role-salam">${t('role.salam')}</p>`}<h1>${title || bdi(personName(recorderName()))}</h1>
+    <p class="role-line"><span class="pill pill-role">${ROLE_INFO[role()].label}</span><span>${fmtDate(careDay(), { weekday: true })}</span><button type="button" class="link-btn" data-logout>${icon('logout')}<span>${t('common.logOut')}</span></button></p></div></div>${action}</div>`;
+export const statItem = (label, n, href = '', warn = false) => {
+  const inner = html`<dt>${label}</dt><dd>${n}</dd>`;
+  return href ? html`<a class="stat ${warn && n ? 'is-warn' : ''}" href="${href}">${inner}</a>` : html`<div class="stat ${warn && n ? 'is-warn' : ''}">${inner}</div>`;
+};
+/** One clear thing to do, above everything else on a home. */
+export const nextStep = (ic, title, text, button, label = t('role.now')) => html`<section class="next-step" data-pm="1,6"><span class="next-ico">${icon(ic)}</span><div><p class="next-label">${label}</p><h2>${title}</h2>${text ? html`<p>${text}</p>` : ''}</div>${button}</section>`;
+/** For a role that cannot make cards itself: why it is empty here, and a sample to look around. */
+export const emptyRole = () => html`<section class="first"><div class="first-head"><h2>${t('role.emptyTitle')}</h2><p class="lead sub">${t('role.emptyText')}</p>
+  <button type="button" class="btn btn-primary btn-xl" data-demo>${icon('play')}<span>${t('role.sample')}</span></button><p class="hint">${t('land.sampleNote')}</p></div></section>`;
 /** Empty states always say where to go next, for those who are allowed to go there. */
 export const noCards = (text = t('dose.noCardMadeYet')) => empty(text, isHelper() ? html`<a class="btn btn-primary btn-lg" href="#/create/1">${icon('plus')}<span>${t('common.makeCard')}</span></a>` : html`<p>${t('dose.appearWhenFamilyMakesCard')}</p>`);
 export const noMeds = (patient, text = t('common.cardNoConfirmedMedicineYet')) => empty(text, isHelper() ? html`<a class="btn btn-primary" href="#/card/${patient.id}">${icon('cards')}<span>${t('common.seeCard')}</span></a>` : '');

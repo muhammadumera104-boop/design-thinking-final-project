@@ -1,7 +1,7 @@
 // Card actions shared by several screens: give to patient, print, WhatsApp share, listen.
 import { t, LANG } from '../i18n.js';
 import { html, bdi } from '../util.js';
-import { setSetting, getSession } from '../state.js';
+import { setSetting, getSession, clearSession } from '../state.js';
 import { currentMeds, medsOf, waitingMeds, changeState, medName } from '../model.js';
 import { drawCard, toBlob, printImages } from '../canvas.js';
 import { confirmSheet, openSheet, note, toast, shareFile, openExternal, busy } from '../ui.js';
@@ -15,6 +15,14 @@ async function hasMeds(patient) {
   if ((await currentMeds(patient.id)).length) return true;
   toast(t('actions.cardNoConfirmedMedicineYet'), { kind: 'error' });
   return false;
+}
+
+/** Every page with a "Log out" button uses this. The data stays on the phone. */
+export async function logOut() {
+  if (!(await confirmSheet({ title: t('settings.logOut'), text: t('settings.dataStaysPhoneOpenLogging'), ok: t('common.logOut'), okIcon: 'logout' }))) return;
+  await setSetting('patientMode', { active: false });
+  await clearSession();
+  location.hash = '#/login';
 }
 
 export async function startPatientMode(patient) {

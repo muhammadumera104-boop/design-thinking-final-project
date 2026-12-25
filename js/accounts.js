@@ -8,7 +8,7 @@ export const ROLE_INFO = {
   patient: { get label() { return t('common.patient'); }, get short() { return t('common.patient'); }, icon: 'user', home: '#/patient', get note() { return t('account.onlySeeHearTheirOwn'); } },
   doctor: { get label() { return t('common.doctor'); }, get short() { return t('common.doctor'); }, icon: 'stethoscope', home: '#/doctor', get note() { return t('account.seeReportNoChanges'); } },
   pharmacist: { get label() { return t('common.pharmacist'); }, get short() { return t('common.pharmacist'); }, icon: 'box', home: '#/pharmacist', get note() { return t('account.seeStockExpiryNoChanges'); } },
-  admin: { get label() { return t('common.admin'); }, get short() { return t('common.admin'); }, icon: 'shield', home: '#/home', get note() { return t('account.everythingTeamSettings'); } },
+  admin: { get label() { return t('common.admin'); }, get short() { return t('common.admin'); }, icon: 'shield', home: '#/admin', get note() { return t('account.everythingTeamSettings'); } },
 };
 export const ROLE_ORDER = ['helper', 'patient', 'doctor', 'pharmacist', 'admin'];
 

@@ -8,8 +8,10 @@ import { SAFETY } from '../strings.js';
 import { medName, blobUrl } from '../model.js';
 import { demoMeds } from '../demo.js';
 import { getSession } from '../state.js';
+import { ROLE_INFO } from '../accounts.js';
 import { on, languageSeg, safety } from '../ui.js';
-import { TOP_PROBLEMS, PROBLEMS, problemText, problemFix } from '../problems.js';
+import { roleDoors } from './login.js';
+import { PROBLEMS, problemText, problemFix } from '../problems.js';
 
 export const steps3 = () => html`<ol class="steps3">
   <li>${ART.photo()}<h3>1. ${t('land.s1')}</h3><p>${t('land.s1t')}</p></li>
@@ -44,18 +46,15 @@ export default async function welcome() {
   const start = now || 'morning';
   return {
     title: t('common.dawaiCard'),
-    help: 'home',
+    help: 'login',
     nav: 'home',
     html: html`<div class="land">
       <section class="hero">
         <div class="hero-text">
           <h1>${t('land.h1')}</h1>
           <p class="lead">${t('land.lead')}</p>
-          <div class="hero-cta" data-pm="1,3">
-            <a class="btn btn-primary btn-lg" href="#/create/1">${icon('plus')}<span>${t('nav.create')}</span></a>
-            <a class="btn btn-secondary btn-lg" href="#/patient">${icon('hand')}<span>${t('land.ctaPatient')}</span></a>
-          </div>
-          <p class="hero-links"><a href="#/cards">${icon('cards')}<span>${t('land.ctaCards')}</span></a><a href="#/problems">${icon('tick-circle')}<span>${t('problem.short')}</span></a></p>
+          <h2 class="hero-ask">${t('who.title')}</h2>
+          ${inside ? html`<a class="btn btn-primary btn-lg" href="${ROLE_INFO[inside.role].home}">${icon('home')}<span>${t('who.goHome')}</span></a>` : roleDoors()}
           <div class="hero-lang">${languageSeg()}</div>
         </div>
         <div class="stage" data-pm="1,4" style="--stage:${BAND[start].color};--stage-ink:${BAND[start].ink}">
@@ -80,15 +79,13 @@ export default async function welcome() {
         </ul>
       </section>
 
-      <section aria-labelledby="l-prob"><div class="land-h"><h2 id="l-prob">${t('problem.title')}</h2><p class="sub">${t('problem.lead')}</p></div>
-        <ul class="prob-list three">${TOP_PROBLEMS.map((k) => problemItem(k))}</ul>
-        <p class="row center" style="margin-top:20px"><a class="btn btn-secondary btn-lg" href="#/problems"><span>${t('land.seeAll')}</span>${icon('next')}</a></p></section>
-
       <section aria-labelledby="l-in"><div class="land-h"><h2 id="l-in">${t('land.inside')}</h2><p class="sub">${t('land.insideLead')}</p></div>
         <div class="feat-groups">${FEATURES.map(([title, ic, items]) => html`<div class="feat"><h3>${icon(ic)}<span>${t(title)}</span></h3><ul>${items.map(([label, f]) => html`<li><strong>${t(label)}</strong><span>${t(`feature.${f}`)}</span></li>`)}</ul></div>`)}</div></section>
 
       <section aria-labelledby="l-safe"><div class="land-h"><h2 id="l-safe">${t('land.safeTitle')}</h2></div>
         <div class="stack">${safety(SAFETY.notDoctor)}${safety(SAFETY.noGuess)}${safety(SAFETY.privacy)}</div></section>
+
+      <a class="prob-strip" href="#/problems">${icon('tick-circle')}<span><strong>${t('problem.title')}</strong><span>${t('problem.lead')}</span></span><span class="chev">${icon('next')}</span></a>
 
       <footer class="land-foot"><span>${t('land.footer')}</span><span class="hero-links"><a href="#/about">${t('common.aboutApp')}</a>${inside ? '' : html`<a href="#/login">${t('land.login')}</a>`}</span></footer>
     </div>`,

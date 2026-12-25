@@ -1,13 +1,14 @@
 // Dawai Card — entry point: boot, routing, top bar, bottom navigation, service worker.
 import { t, setLanguage, languageChosen, LANG, LANGUAGES } from './js/i18n.js';
 import { openDB } from './js/db.js';
-import { loadSettings, setting, setSetting, getSession, role, isHelper, patientMode, recorderName } from './js/state.js';
+import { loadSettings, setting, setSetting, getSession, role, isHelper, patientMode, recorderName, activePatientId, setActivePatient } from './js/state.js';
 import { html, byId } from './js/util.js';
 import { icon } from './js/icons.js';
 import { SCREEN, ICON_GUIDE, ERRORS, APP_NAME, errorText } from './js/strings.js';
 import { toast, on, decoratePM, prepareFields, closeAllSheets, openSheet, sheetOpen, chooseLanguage, languageSeg, markUrdu } from './js/ui.js';
 import { speakText, stopAll, pauseVoice, resumeVoice, repeatVoice } from './js/audio.js';
-import { personName } from './js/accounts.js';
+import { personName, ROLE_INFO } from './js/accounts.js';
+import { person } from './js/art.js';
 import { careDay, tzName } from './js/time.js';
 import { startReminders } from './js/reminders.js';
 import { gcBlobs } from './js/maintenance.js';
@@ -23,6 +24,7 @@ const ROUTES = [
   ['welcome', 'welcome', 'default', 'public'],
   ['problems', 'problems', 'default', 'public'],
   ['login', 'login', 'default', 'public'],
+  ['login/:role', 'login', 'default', 'public'],
   ['about', 'settings', 'about', 'public'],
   ['home', 'home', 'default', H],
   ['create/:step', 'wizard', 'default', H],
@@ -64,7 +66,26 @@ const ROUTES = [
 ];
 
 export function homeFor(r) {
-  return { patient: '#/patient', doctor: '#/doctor', pharmacist: '#/pharmacist' }[r] || '#/home';
+  return ROLE_INFO[r]?.home || '#/home';
+}
+/** A visitor who opens a page of one role goes straight to that role's login. */
+function doorFor(m, path) {
+  if (path === 'patient') return '#/login/patient';
+  if (['doctor', 'pharmacist', 'admin'].includes(path)) return `#/login/${path}`;
+  return m.roles === H ? '#/login/helper' : '#/login';
+}
+/** Each role has its own menu. An admin sees the helper's menu on the helper's pages and an own one everywhere else. */
+const PAGES_ADMIN = ['admin', 'doctor', 'pharmacist', 'settings', 'audio-studio'];
+function menuOf(path) {
+  const pid = activePatientId(), first = path.split('/')[0], admin = role() === 'admin';
+  const settings = ['settings', '#/settings', t('nav.settings'), 'sliders'];
+  if (role() === 'doctor') return { active: first === 'doctor' ? 'home' : first, items: [['home', '#/doctor', t('nav.home'), 'home'],
+    ...(pid ? [['report', `#/report/${pid}`, t('roles.report'), 'note'], ['weekly', `#/weekly/${pid}`, t('nav.week'), 'calendar', t('common.weeklyChart')], ['readings', `#/readings/${pid}`, t('nav.bp'), 'heart']] : []), settings] };
+  if (role() === 'pharmacist') return { active: first === 'pharmacist' ? 'home' : first, items: [['home', '#/pharmacist', t('nav.home'), 'home'],
+    ...(pid ? [['stock', `#/stock/${pid}`, t('common.stock'), 'box']] : []), ['expiry', '#/expiry', t('common.expiry'), 'calendar'], ['scan', '#/scan', t('nav.scan'), 'barcode', t('roles.readBarcode')], settings] };
+  if (admin && PAGES_ADMIN.includes(first)) return { active: first === 'audio-studio' ? 'admin' : first, items: [['admin', '#/admin', t('nav.home'), 'home'], ['home', '#/home', t('account.helper'), 'family'], ['doctor', '#/doctor', t('common.doctor'), 'stethoscope'], ['pharmacist', '#/pharmacist', t('common.pharmacist'), 'box'], settings] };
+  return { items: [['home', '#/home', t('nav.home'), 'home'], ['cards', '#/cards', t('common.myCards'), 'cards'], ['create', '#/create/1', t('nav.createShort'), 'plus', t('nav.create'), true], ['more', '#/more', t('nav.moreShort'), 'grid', t('nav.more')],
+    admin ? ['admin', '#/admin', t('common.admin'), 'shield'] : settings] };
 }
 export function go(hash, { replace = false } = {}) {
   if (replace) location.replace(hash);
@@ -106,11 +127,11 @@ async function route({ keepScroll = false } = {}) {
   if (!session && !path) { go('#/welcome', { replace: true }); return; }
   if (!session && !(m && m.roles === 'public')) {
     if (m) { try { sessionStorage.setItem('dawai-next', location.hash); } catch { /* storage is blocked */ } }
-    go(m ? '#/login' : '#/welcome', { replace: true });
+    go(m ? doorFor(m, path) : '#/welcome', { replace: true });
     return;
   }
   if (!path) { go(homeFor(role()), { replace: true }); return; }
-  if (session && path === 'login') { go(homeFor(role()), { replace: true }); return; }
+  if (session && /^login(\/|$)/.test(path)) { go(homeFor(role()), { replace: true }); return; }
   if (!m) { render({ title: t('app.pageNotFound'), help: 'notFound', html: html`<section class="page"><div class="empty">${icon('help')}<p>${t('app.pageNotFound2')}</p><a class="btn btn-primary" href="${homeFor(role())}">${icon('home')}<span>${t('app.goFirstPage')}</span></a></div></section>` }, path); return; }
   if (m.roles !== 'public' && !m.roles.includes(role())) { toast(t('app.pageNotRole'), { kind: 'error' }); go(homeFor(role()), { replace: true }); return; }
 
@@ -150,8 +171,8 @@ function render(view, path, keepScroll = false) {
         <div class="top-tools" data-pm="3">
           <div class="top-lang">${languageSeg()}</div>
           <button type="button" class="lang-btn" data-lang aria-label="${t('app.changeLanguage')}: ${LANGUAGES.find((l) => l.key === LANG).label}">${icon('globe')}<span>${LANGUAGES.find((l) => l.key === LANG).label}</span></button>
-          ${session || path === 'login' ? '' : html`<a class="login-btn" href="#/login">${t('land.login')}</a>`}
-          ${view.help && (session || path === 'login') ? html`<button type="button" class="help-btn" data-help aria-label="${t('app.whatPageListen')}">${icon('speaker')}<span>${t('nav.listenPage')}</span></button>` : ''}
+          ${session || /^(login|welcome)/.test(path) ? '' : html`<a class="login-btn" href="#/login">${t('land.login')}</a>`}
+          ${view.help && (session || /^(login|welcome)/.test(path)) ? html`<button type="button" class="help-btn" data-help aria-label="${t('app.whatPageListen')}">${icon('speaker')}<span>${t('nav.listenPage')}</span></button>` : ''}
         </div>
       </div>`);
     top.querySelector('[data-back]')?.addEventListener('click', () => {
@@ -165,15 +186,15 @@ function render(view, path, keepScroll = false) {
     top.querySelector('[data-lang]').addEventListener('click', chooseLanguage);
   }
   const nav = byId('bottomnav');
-  const showNav = chrome === 'full' && view.nav !== false && isHelper() && !patientMode().active;
+  const showNav = chrome === 'full' && view.nav !== false && session && role() !== 'patient' && !patientMode().active;
   nav.hidden = !showNav;
   document.body.classList.toggle('has-nav', showNav);
   if (showNav) {
-    const active = view.nav || '';
-    const item = (key, href, label, ic, { big = false, long = label } = {}) => html`<a href="${href}" class="nav-item ${big ? 'nav-big' : ''} ${active === key ? 'active' : ''}" ${active === key ? html`aria-current="page"` : ''}>${icon(ic)}<span class="nav-short">${label}</span><span class="nav-long">${long}</span></a>`;
-    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1"><a class="nav-brand" href="#/home">${icon('logo')}<span>${t('common.dawaiCard')}</span></a>
-      ${item('home', '#/home', t('nav.home'), 'home')}${item('cards', '#/cards', t('common.myCards'), 'cards')}${item('create', '#/create/1', t('nav.createShort'), 'plus', { big: true, long: t('nav.create') })}${item('more', '#/more', t('nav.moreShort'), 'grid', { long: t('nav.more') })}${item('settings', '#/settings', t('nav.settings'), 'sliders')}
-      <p class="nav-user">${icon('user')}<span>${t('nav.signedAs', { name: personName(recorderName()) })}</span></p></div>`);
+    const menu = menuOf(path), active = menu.active ?? view.nav;
+    const item = ([key, href, label, ic, long = label, big = false]) => html`<a href="${href}" class="nav-item ${big ? 'nav-big' : ''} ${active === key ? 'active' : ''}" ${active === key ? html`aria-current="page"` : ''}>${icon(ic)}<span class="nav-short">${label}</span><span class="nav-long">${long}</span></a>`;
+    nav.innerHTML = String(html`<div class="nav-in" data-pm="4,1"><a class="nav-brand" href="${homeFor(role())}">${icon('logo')}<span>${t('common.dawaiCard')}</span></a>
+      ${menu.items.map(item)}
+      <div class="nav-user">${person(role())}<span><strong>${personName(recorderName())}</strong><span>${ROLE_INFO[role()].label}</span></span><button type="button" class="icon-btn" data-logout aria-label="${t('common.logOut')}" title="${t('common.logOut')}">${icon('logout')}</button></div></div>`);
     navSize.disconnect();
     navSize.observe(nav.firstElementChild);
   }
@@ -270,7 +291,7 @@ function checkClock() {
 let updateReady = null, rendered = false, offeredAt = 0;
 /** A new version is offered only on overview screens: never over a form, a check or the patient's buttons. */
 function offerUpdate() {
-  const calm = /^#\/(welcome|home|cards|more|settings|about|doctor|pharmacist)$/.test(location.hash);
+  const calm = /^#\/(welcome|home|cards|more|settings|about|doctor|pharmacist|admin)$/.test(location.hash);
   const region = byId('toast-region');
   if (!calm && region.querySelector('[data-update]')) region.innerHTML = '';
   // Another message (often one with "undo") must not be replaced, and the offer is not repeated on every screen.
@@ -319,6 +340,12 @@ async function boot() {
   registerSW();
   window.addEventListener('voice-state', (e) => voiceBar(e.detail));
   on(bar, 'click', '[data-voice]', (e, el) => ({ pause: pauseVoice, resume: resumeVoice, repeat: repeatVoice, stop: stopAll })[el.dataset.voice]());
+  on(document, 'click', '[data-logout]', async () => (await import('./js/views/actions.js')).logOut());
+  // Doctor, pharmacist and patient cannot make a card. The sample lets them look around.
+  on(document, 'click', '[data-demo]', async (e, el) => {
+    el.disabled = true;
+    try { const p = await (await import('./js/demo.js')).createDemo(); await setActivePatient(p.id); route(); } catch { toast(t('home.sampleCouldNotMade'), { kind: 'error' }); el.disabled = false; }
+  });
   window.addEventListener('hashchange', () => route());
   window.addEventListener('app-refresh', () => route({ keepScroll: true }));
   window.addEventListener('app-prefs', applyPrefs);

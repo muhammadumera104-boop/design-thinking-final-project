@@ -32,6 +32,8 @@ node tools/stamp-sw.mjs
 
 ### Sign in
 
+The first page asks **Who are you?** Each role has its own login (`#/login/helper`, `/patient`, `/doctor`, `/pharmacist`, `/admin`), its own menu and its own home. An account opens only through the login of its role. On a role's login, one press on a sample account fills in the email and password.
+
 The login only decides which screens open on this phone. It is **not security** (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)).
 
 | Role | Accounts | Opens |
@@ -46,7 +48,7 @@ All demo accounts use the password `12345678`.
 
 ### Language
 
-Urdu is the language at the first start. The globe button at the top of every screen offers **اردو**, **English** and **Roman Urdu**. The same three buttons are on the login page, in the settings and under **مدد** on the patient's screen. The choice stays on that phone and works offline.
+English is the language at the first start. The language button at the top of every screen offers **اردو**, **English** and **Roman Urdu**. The same three buttons are on the login page, in the settings and under **مدد** on the patient's screen. The choice stays on that phone and works offline.
 
 - Cards, prints, stickers, pictures and WhatsApp texts follow the chosen language.
 - Names and instructions that the family typed are never translated.
@@ -54,7 +56,7 @@ Urdu is the language at the first start. The globe button at the top of every sc
 
 ## 2. Test it
 
-1. Sign in as `helper1@gmail.com`. The home page shows a card clearly marked **DEMO**. Press **نمونہ کارڈ کھولیں** to try everything with a made-up patient.
+1. Sign in as `helper1@gmail.com`. Press **Try the sample card** to try everything with a made-up patient.
 2. Press **کارڈ بنائیں** and add a medicine with a made-up name. Confirm it with **ٹھیک ہے**.
 3. On the card try **سنیں، پرنٹ، واٹس ایپ، مریض کو دیں**.
 4. On the patient screen press **لے لی**, undo it, then **ابھی نہیں**. Leave by holding **باہر نکلیں** for 3 seconds, or with **دوسرا طریقہ**.

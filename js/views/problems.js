@@ -3,7 +3,7 @@ import { t } from '../i18n.js';
 import { html } from '../util.js';
 import { icon } from '../icons.js';
 import { listPatients } from '../model.js';
-import { activePatientId, isHelper, getSession } from '../state.js';
+import { activePatientId, isHelper, role, getSession } from '../state.js';
 import { PROBLEM_GROUPS } from '../problems.js';
 import { problemItem } from './welcome.js';
 
@@ -16,7 +16,7 @@ export default async function problems() {
   return {
     title: t('problem.short'),
     help: 'more',
-    nav: helper ? 'more' : false,
+    nav: getSession() && role() !== 'patient' ? 'more' : false,
     back: getSession() ? (helper ? '#/more' : '#/about') : '#/welcome',
     html: html`<section class="page wide">
       <div class="page-head"><h1>${t('problem.title')}</h1><p class="lead sub">${t('problem.lead')}</p></div>

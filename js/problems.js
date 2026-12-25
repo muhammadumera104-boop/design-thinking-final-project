@@ -24,6 +24,5 @@ export const PROBLEM_GROUPS = [
 ];
 export const PROBLEMS = PROBLEM_GROUPS.flatMap((g) => g.items);
 /** The six shown on the first page: the ones a visitor recognises at once. */
-export const TOP_PROBLEMS = ['cannotRead', 'didITake', 'englishNames', 'food', 'runsOut', 'doctorAsks'];
 export const problemText = (key) => t(`problem.${key}`);
 export const problemFix = (key) => t(`problem.${key}Fix`);

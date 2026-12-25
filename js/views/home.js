@@ -1,21 +1,25 @@
 // The helper's home: what needs doing now, for whom, and the way to every main task. All numbers come from this phone's records.
 import { t } from '../i18n.js';
-import { html, bdi } from '../util.js';
+import { html, bdi, medCount } from '../util.js';
 import { icon } from '../icons.js';
 import { listPatients } from '../model.js';
-import { recorderName, setActivePatient, setting, activePatientId } from '../state.js';
-import { personName } from '../accounts.js';
-import { careDay, fmtDate } from '../time.js';
-import { patientSummary, patientCard } from './parts.js';
+import { setActivePatient, setting, activePatientId } from '../state.js';
+import { BAND } from '../time.js';
+import { patientSummary, patientCard, roleHead, statItem, nextStep } from './parts.js';
 import { steps3 } from './welcome.js';
 import { startPatientMode } from './actions.js';
 import { createDemo } from '../demo.js';
 import { on, toast } from '../ui.js';
 
-const stat = (label, n, href = '', warn = false) => {
-  const inner = html`<dt>${label}</dt><dd>${n}</dd>`;
-  return href ? html`<a class="stat ${warn && n ? 'is-warn' : ''}" href="${href}">${inner}</a>` : html`<div class="stat ${warn && n ? 'is-warn' : ''}">${inner}</div>`;
-};
+/** The one thing that matters most now, for the patient who needs it most. */
+function doNow(all) {
+  const btn = (href, ic, label) => html`<a class="btn btn-lg btn-light" href="${href}">${icon(ic)}<span>${label}</span></a>`;
+  const draft = all.find((s) => s.drafts), now = all.find((s) => s.focus.now.length), late = all.find((s) => s.focus.late.length), next = all.find((s) => s.focus.next);
+  if (now) return nextStep('clock', t('role.give', { meds: medCount(now.focus.now.length), time: BAND[now.focus.now[0].slot].label }), bdi(now.p.name), btn(`#/today/${now.p.id}`, 'hand', t('role.giveButton')));
+  if (draft) return nextStep('tick', t('role.check', { meds: medCount(draft.drafts) }), t('role.checkText'), btn(`#/confirm/${draft.p.id}`, 'tick', t('role.checkButton')));
+  if (late) return nextStep('warning', t('role.late', { meds: medCount(late.focus.late.length) }), bdi(late.p.name), btn(`#/today/${late.p.id}`, 'list', t('role.lateButton')));
+  return nextStep('tick-circle', t('role.nothing'), next ? t('role.nextTime', { time: BAND[next.focus.next.slot].label }) : '', btn(`#/card/${all[0].p.id}`, 'cards', t('common.seeCard')));
+}
 
 export default async function home() {
   const all = [];
@@ -41,14 +45,12 @@ export default async function home() {
     nav: 'home',
     refresh: 60,
     html: html`<section class="page wide home">
-      <div class="home-top"><div>
-        <h1>${recorderName() ? t('dash.hello', { name: bdi(personName(recorderName())) }) : t('nav.home')}</h1>
-        <p class="sub">${fmtDate(careDay(), { weekday: true })}</p></div>
-        ${all.length ? html`<a class="btn btn-primary btn-lg" href="#/create/1" data-pm="1,3">${icon('plus')}<span>${t('nav.create')}</span></a>` : ''}</div>
+      ${roleHead()}
+      ${all.length ? doNow(all) : ''}
 
       ${all.length ? html`<dl class="stats" data-pm="1">
-          ${stat(t('dash.patients'), all.length, '#/cards')}${stat(t('dash.today'), sum('total'))}${stat(t('dash.taken'), sum('done'))}
-          ${stat(t('dash.left'), sum('left'))}${stat(t('dash.low'), sum('low'), main ? `#/stock/${main.p.id}` : '', true)}${stat(t('dash.expiring'), sum('expiring'), '#/expiry', true)}
+          ${statItem(t('dash.patients'), all.length, '#/cards')}${statItem(t('dash.today'), sum('total'))}${statItem(t('dash.taken'), sum('done'))}
+          ${statItem(t('dash.left'), sum('left'))}${statItem(t('dash.low'), sum('low'), main ? `#/stock/${main.p.id}` : '', true)}${statItem(t('dash.expiring'), sum('expiring'), '#/expiry', true)}
         </dl>
         <div class="home-grid">
           <section aria-labelledby="h-today"><h2 id="h-today" class="section-title">${icon('clock')}<span>${t('common.todaysMedicines')}</span></h2>

@@ -2,11 +2,12 @@
 
 Notation: `#/route` is the screen's address (hash routing, so the Back button works).
 
-## F0 — Login (`#/login`)
-1. Enter email + password → checked on the phone. The account decides the role, so there is nothing to choose.
-2. The list of demo accounts fills in the email with one tap.
-3. Wrong email or password → a clear message under the form.
-4. Success → helper/admin: Home · patient: Patient mode · doctor: Doctor view · pharmacist: Pharmacist view.
+## F0 — Who are you, and login (`#/login` → `#/login/:role`)
+1. The first page and `#/login` show four doors: I look after a patient, I take the medicine, I am a doctor, I am a pharmacist. The project team has a small link below.
+2. The role's login shows what opens afterwards. One press on a sample account fills in the email and password (not for admin).
+3. Wrong email or password → a clear message. An account of another role is refused, with a button to the right login.
+4. Success → helper `#/home` · patient `#/patient` · doctor `#/doctor` · pharmacist `#/pharmacist` · admin `#/admin`. Each has its own menu; pages of other roles do not open.
+5. Every home begins with one thing to do now. A doctor, pharmacist or patient on a device without a card can open the sample patient.
 
 ## F1 — Create a card (`#/create/1…6` → `#/confirm/:patient`)
 1. **Patient**: pick an existing patient or type a new name (+ optional photo).

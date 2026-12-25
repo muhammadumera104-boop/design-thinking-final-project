@@ -6,17 +6,20 @@ import { fmtDate, dateStr } from '../time.js';
 import * as model from '../model.js';
 import * as db from '../db.js';
 import { SAFETY, PRINCIPLES, APP_VERSION, errorText } from '../strings.js';
-import { setting, setSetting, getSession, clearSession, role, isHelper, recorderName } from '../state.js';
+import { setting, setSetting, getSession, role, isHelper, recorderName } from '../state.js';
 import { ACCOUNTS, ROLE_INFO, ROLE_ORDER, personName } from '../accounts.js';
 import { toast, note, safety, on, confirmSheet, formSheet, openSheet, download, rerender, busy, isDeleteWord, languageSeg } from '../ui.js';
 import { exportBackup, readBackup, restoreBackup, STORE_LABELS } from '../backup.js';
 import { clipStatus, mountRecorder, stopAll, deviceVoice, onlineVoiceExists, speakText } from '../audio.js';
 import { createDemo } from '../demo.js';
+import { logOut } from './actions.js';
+import { roleHead } from './parts.js';
+import { person } from '../art.js';
 import { startReminders } from '../reminders.js';
 import { zipFiles } from '../zip.js';
 
 const applyPrefs = () => window.dispatchEvent(new Event('app-prefs'));
-const homeOf = () => ({ patient: '#/patient', doctor: '#/doctor', pharmacist: '#/pharmacist' }[role()] || '#/home');
+const homeOf = () => ({ patient: '#/patient', doctor: '#/doctor', pharmacist: '#/pharmacist', admin: '#/admin' }[role()] || '#/home');
 
 // ---------------- settings ----------------
 export async function settings() {
@@ -29,8 +32,8 @@ export async function settings() {
   return {
     title: t('common.settings'),
     help: 'settings',
-    nav: helper ? 'settings' : false,
-    back: helper ? null : homeOf(),
+    nav: role() === 'patient' ? false : 'settings',
+    back: role() === 'patient' ? homeOf() : null,
     html: html`<section class="page wide">
       <h1>${t('common.settings')}</h1>
       <div class="set-cols"><article class="card stack">
@@ -102,12 +105,7 @@ export async function settings() {
           toast(ok ? t('settings.dataNowKeptSafe') : t('settings.browserNotAllowInstallApp'), { kind: ok ? 'ok' : 'error', timeout: 8000 });
           rerender();
         }
-        if (el.dataset.act === 'logout') {
-          if (!(await confirmSheet({ title: t('settings.logOut'), text: t('settings.dataStaysPhoneOpenLogging'), ok: t('common.logOut'), okIcon: 'logout' }))) return;
-          await setSetting('patientMode', { active: false });
-          await clearSession();
-          location.hash = '#/login';
-        }
+        if (el.dataset.act === 'logout') await logOut();
       });
     },
   };
@@ -128,7 +126,7 @@ export async function about() {
   return {
     title: t('common.aboutApp'),
     help: 'about',
-    nav: isHelper() ? 'more' : false,
+    nav: s && role() !== 'patient' ? 'more' : false,
     back: s ? (isHelper() ? '#/more' : homeOf()) : '#/welcome',
     html: html`<section class="page about">
       <h1>${t('settings.aboutDawaiCard')}</h1>
@@ -277,10 +275,11 @@ export async function admin() {
   return {
     title: t('common.admin'),
     help: 'admin',
-    nav: 'more',
-    back: '#/more',
+    nav: 'admin',
     html: html`<section class="page">
-      <h1>${t('common.admin')}</h1>
+      ${roleHead(t('common.admin'))}
+      <section class="more-group" aria-labelledby="ad-open"><h2 id="ad-open" class="section-title">${icon('grid')}<span>${t('role.openPart')}</span></h2>
+        <ul class="feat-list">${[['home', 'helper'], ['doctor', 'doctor'], ['pharmacist', 'pharmacist']].map(([href, r]) => html`<li><a class="feat-row door-row" href="#/${href}">${person(r)}<span class="lc-main"><strong>${ROLE_INFO[r].label}</strong><span class="lc-sub">${t(`who.${r}Sub`)}</span></span><span class="chev">${icon('next')}</span></a></li>`)}</ul></section>
       ${note(SAFETY.loginNote, 'warn')}
       <article class="card">
         <h2>${icon('family')}<span>${t('settings.accounts', { n: ACCOUNTS.length })}</span></h2>

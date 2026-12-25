@@ -26,7 +26,7 @@ async function chooser(patients) {
     help: 'patient',
     html: html`<section class="page"><h1>${t('patient.whichCardYours')}</h1>
       ${patients.length ? html`<div class="stack">${patients.map((p) => html`<a class="btn btn-secondary btn-xl btn-wide" href="#/patient?pick=${p.id}">${icon('user')}<span>${bdi(p.name)}</span></a>`)}</div>`
-        : html`<div class="empty">${icon('cards')}<p>${t('patient.noCardMadeYetAsk')}</p></div>`}
+        : html`<div class="empty">${icon('cards')}<p>${t('patient.noCardMadeYetAsk')}</p><button type="button" class="btn btn-primary btn-xl" data-demo>${icon('play')}<span>${t('role.sample')}</span></button><p class="hint">${t('land.sampleNote')}</p></div>`}
       <button type="button" class="btn btn-ghost" data-act="logout">${icon('logout')}<span>${t('common.logOut')}</span></button>
     </section>`,
     mount: (root) => on(root, 'click', '[data-act="logout"]', async () => { await clearSession(); location.hash = '#/login'; }),
